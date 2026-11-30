@@ -20,7 +20,7 @@
     "format": "prettier --write .",
     "format:staged": "prettier --write",
     "update-config": "cat public/config.json | scripts/update-config.awk | tee public/config.json",
-    "i18n:report": "vue-cli-service i18n:report --src './src/**/*.?(js|vue)' --locales './src/locales/**/*.json'",
+    "i18n:report": "node scripts/i18n-report.mjs",
     "prepare": "husky",
     "build-sbom": "python3 ../_tools/build_sbom.py --npm --fallback-dir doc/licenses --level 2 --output sbom.md"
   },

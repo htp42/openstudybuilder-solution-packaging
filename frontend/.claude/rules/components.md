@@ -67,13 +67,26 @@ singletons, so each call site gets its own state. Check this list before writing
 
 ## Internationalization (i18n)
 - Plugin: `src/plugins/i18n.js`
-- Locale files: `src/locales/<lang>/` — a **directory** per language, not a single file. Currently only `en/`:
-  - `src/locales/en/app.json` — UI strings. New translation keys go here.
-  - `src/locales/en/api.json` — generated API field labels (see below); do not hand-edit.
-  - `src/locales/en/index.js` — merges and exports the above.
+- Locale files: `src/locales/<lang>/` — a **directory** per language, not a single file. `en/` is the
+  reference; any other language folder is optional, and a key it lacks falls back to English:
+  - `src/locales/<lang>/app.json` — UI strings. New translation keys go into `en/app.json`.
+  - `src/locales/<lang>/api.json` — API field labels; `en/` is generated (see below), do not hand-edit it.
+  - `src/locales/<lang>/index.js` — merges and exports the above.
   - There is no `src/locales/en.json`.
+- **Languages are discovered by folder**: `i18n.js` globs `src/locales/*/index.js` and
+  `src/extensions/*/locales/*/index.js`, so adding a language is adding a folder. It becomes
+  selectable once the API lists it in `SUPPORTED_LANGUAGES` (the `language` preference's `allowed_values`).
+- **The language is fixed for the life of the page.** Stores and many components resolve labels
+  once, at creation (e.g. `menuItems` in `stores/app.js`), so a runtime `locale` change would leave
+  them stale. Instead, the applied preference is cached in `localStorage.language`, read when
+  `i18n` is created, and `appStore.applyPreferences()` reloads the page when the language changes
+  (`applyLanguagePreference` in `i18n.js`). Do not set `i18n.locale` directly.
+- Vuetify's own strings follow the same language; non-English Vuetify locales are a lazy chunk
+  loaded in `plugins/vuetify.js`.
 - Use `$t()` function in templates and `t()` in script
 - API field translations can be generated with `node scripts/updateApiFields.js`
+- `npm run i18n:report` reports translation coverage of each locale against `en`
+  (`--list` prints missing/obsolete keys, `--check` exits 1 when keys are missing)
 - Frontend extensions ship their own `locales/en/` rather than adding keys to the core `app.json`
 
 ## Styling

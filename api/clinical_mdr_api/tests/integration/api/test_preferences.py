@@ -142,7 +142,7 @@ def test_patch_global_preferences_invalid_rows_per_page_too_high(api_client):
 
 
 def test_patch_global_preferences_invalid_language(api_client):
-    """PATCH with invalid language value returns 400 (Pydantic Literal validation)."""
+    """PATCH with invalid language value returns 400 (not in SUPPORTED_LANGUAGES)."""
     response = api_client.patch("/admin/global-preferences", json={"language": "xx"})
     assert_response_status_code(response, 400)
 
@@ -275,7 +275,7 @@ def test_patch_user_preferences_invalid_rows_per_page(api_client):
 
 def test_patch_user_preferences_invalid_language(api_client):
     """PATCH /user-preferences with invalid language returns 400."""
-    response = api_client.patch("/user-preferences", json={"language": "fr"})
+    response = api_client.patch("/user-preferences", json={"language": "xx"})
     assert_response_status_code(response, 400)
 
 
