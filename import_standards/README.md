@@ -117,6 +117,17 @@ uv run poe import_cdisc_data_models_into_cdisc_db 'TEST' ''  # Second argument i
 # Both model and IG will be imported, for example SDTM and SDTMIG
 ```
 
+### Import CDISC Biomedical Concepts into the MDR database
+
+Loads the BC package committed under `src/container_booting/packages/cdisc_bcs`,
+with precomputed embeddings, straight into the MDR database. Run it after the
+sponsor data import. See that directory's `README.md` for the files, the resulting
+graph and how to regenerate the embeddings.
+
+```shell
+uv run poe import_cdisc_bcs_into_mdr 'TEST' ''  # Second argument is to specify a different package directory
+```
+
 ---
 
 ## Evaluating package changes before an import

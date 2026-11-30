@@ -105,6 +105,10 @@ ARG SPONSOR_DATASET_DIR="import_sponsor_data/datafiles"
 # Protocol datasets to import after the sponsor data: space-separated folder
 # names under import_sponsor_data/protocol_imports (set for the extended variant).
 ARG PROTOCOL_IMPORTS=""
+# "true" loads the CDISC Biomedical Concepts package (import_standards/src/
+# container_booting/packages/cdisc_bcs) after the sponsor data, so the BC
+# embeddings can attach to the activity library it created (extended variant).
+ARG IMPORT_CDISC_BCS="false"
 
 # NEO4J_MDR_AUTH_PASSWORD is intentionally NOT declared as an ARG — it is supplied
 # as a BuildKit secret to the single RUN step that needs it, so it never lands in
@@ -296,6 +300,8 @@ RUN --mount=type=secret,id=neo4j_mdr_auth_password \
     && sleep 10 && cd ../import_sponsor_data && uv run poe import_all && uv run poe import_feature_flags \
     # protocol datasets, if any
     && if [ -n "$PROTOCOL_IMPORTS" ]; then sh protocol_imports/import_protocols.sh $PROTOCOL_IMPORTS; fi \
+    # CDISC Biomedical Concepts, if requested (straight to Neo4j, not through the API)
+    && if [ "$IMPORT_CDISC_BCS" = "true" ]; then (cd ../import_standards && uv run poe import_cdisc_bcs_into_mdr TESTUSER); fi \
     # stop the api
     && sleep 10 && kill -INT $api_pid && wait $api_pid \
     # get database name

@@ -49,10 +49,14 @@ starts during the build, after the sponsor data. The build fails if the prefligh
 finds a missing name or the verification finds the study incomplete. The standard
 image leaves `PROTOCOL_IMPORTS` empty and does not include it.
 
+The extended variant also sets `IMPORT_CDISC_BCS=true`, which loads the CDISC
+Biomedical Concepts package (`import_standards/src/container_booting/packages/cdisc_bcs`)
+after the protocol datasets.
+
 To build it locally, from the repository root:
 
 ```bash
-CDISC_CT_DIR_NAME=cdisc_ct_extended PROTOCOL_IMPORTS=eCS-DS-001 docker compose build database
+CDISC_CT_DIR_NAME=cdisc_ct_extended PROTOCOL_IMPORTS=eCS-DS-001 IMPORT_CDISC_BCS=true docker compose build database
 ```
 
 `db/` has no `.dockerignore`, so build from a clean checkout: local `.venv`
