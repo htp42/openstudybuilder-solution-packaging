@@ -6,8 +6,8 @@ committed next to the BC package as CSV files. The loader only decodes them,
 so loading BCs needs neither torch nor a model download.
 
 Vectors are stored as base64 of little-endian float32. The model emits
-float32, so this round-trips exactly, at about a fifth of the size of the
-JSON arrays it replaces.
+float32, so this round-trips exactly, at about a fifth of the size of JSON
+arrays.
 
 The text recipes below are what each vector was computed from. They live here
 rather than in `compute_embeddings.py` so a query-side embedding (for a search
@@ -17,8 +17,11 @@ box or a mapping suggestion) can be built the same way.
 import base64
 import struct
 
-EMBEDDING_MODEL = "pritamdeka/S-PubMedBert-MS-MARCO"
-EMBEDDING_DIMENSIONS = 768
+# Same model and size as OpenStudyBuilder's own semantic search, so BC vectors
+# and OSB library vectors live in one space. The model is Matryoshka-trained:
+# its first 256 dimensions are a usable embedding on their own.
+EMBEDDING_MODEL = "NeuML/pubmedbert-base-embeddings-matryoshka"
+EMBEDDING_DIMENSIONS = 256
 EMBEDDINGS_SUBDIR = "embeddings"
 
 _FORMAT = f"<{EMBEDDING_DIMENSIONS}f"
@@ -36,7 +39,13 @@ def encode_embedding(vector) -> str:
 def decode_embedding(encoded: str) -> list[float] | None:
     if not encoded:
         return None
-    return list(struct.unpack(_FORMAT, base64.b64decode(encoded)))
+    raw = base64.b64decode(encoded)
+    if len(raw) != 4 * EMBEDDING_DIMENSIONS:
+        raise ValueError(
+            f"Stored vector has {len(raw) // 4} dimensions, expected "
+            f"{EMBEDDING_DIMENSIONS}: recompute with `compute_cdisc_bc_embeddings --all`"
+        )
+    return list(struct.unpack(_FORMAT, raw))
 
 
 def split_semicolons(value: str) -> list[str]:

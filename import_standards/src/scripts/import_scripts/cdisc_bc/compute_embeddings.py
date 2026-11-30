@@ -24,6 +24,7 @@ import sys
 from os import environ, path
 
 from src.scripts.import_scripts.cdisc_bc.embeddings import (
+    EMBEDDING_DIMENSIONS,
     EMBEDDING_MODEL,
     EMBEDDINGS_SUBDIR,
     activity_instance_text,
@@ -54,7 +55,7 @@ def get_model():
                 "`uv run poe compute_cdisc_bc_embeddings`, which adds it."
             )
         print(f"== Loading embedding model {EMBEDDING_MODEL}")
-        _model = SentenceTransformer(EMBEDDING_MODEL)
+        _model = SentenceTransformer(EMBEDDING_MODEL, truncate_dim=EMBEDDING_DIMENSIONS)
     return _model
 
 
@@ -74,7 +75,9 @@ def fill(rows: list[dict], column: str, text_of, recompute_all: bool):
     print(f"==  * computing {len(todo)} '{column}' vectors")
     vectors = get_model().encode([text_of(r) for r in todo], show_progress_bar=True)
     for row, vector in zip(todo, vectors):
-        row[column] = encode_embedding(vector.tolist())
+        # Normalise after the Matryoshka truncation, so dot product == cosine.
+        norm = float((vector**2).sum()) ** 0.5 or 1.0
+        row[column] = encode_embedding((vector / norm).tolist())
 
 
 def existing(file_path: str, key: str) -> dict[str, dict]:

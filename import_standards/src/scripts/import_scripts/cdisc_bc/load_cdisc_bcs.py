@@ -255,6 +255,19 @@ def create_indexes(session):
         f"`vector.similarity_function`: 'cosine'}}}}"
         for name, label, prop in VECTOR_INDEXES
     ]
+    # A vector index built for another model size would silently skip every
+    # vector we write, and IF NOT EXISTS would keep it: drop it first.
+    ours = {name for name, _, _ in VECTOR_INDEXES}
+    for record in session.run(
+        "SHOW VECTOR INDEXES YIELD name, options "
+        "RETURN name, options.indexConfig.`vector.dimensions` AS dimensions"
+    ):
+        if record["name"] in ours and record["dimensions"] != EMBEDDING_DIMENSIONS:
+            print(
+                f"==  * dropping {record['name']} "
+                f"({record['dimensions']} -> {EMBEDDING_DIMENSIONS} dimensions)"
+            )
+            session.run(f"DROP INDEX {record['name']}").consume()
     # Schema changes cannot share a transaction with each other or with data writes.
     for query in queries:
         session.run(query).consume()

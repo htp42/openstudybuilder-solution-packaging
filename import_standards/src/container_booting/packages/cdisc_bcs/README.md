@@ -22,14 +22,16 @@ nodes that already exist.
 | `embeddings/osb_activities.csv` | Activity `name` → `embedding`. |
 | `embeddings/osb_activity_item_classes.csv` | Activity item class `name` → `embedding` of its display label. |
 
-The vectors come from `pritamdeka/S-PubMedBert-MS-MARCO` (768 dimensions,
-cosine). Each one is stored as base64 of 768 little-endian float32s, which is
-exactly what the model produced. The exact text behind each vector is defined
-in `src/scripts/import_scripts/cdisc_bc/embeddings.py`.
+The vectors come from `NeuML/pubmedbert-base-embeddings-matryoshka`, truncated
+to its first 256 dimensions and L2-normalised, with cosine vector indexes. This
+is the model and size OpenStudyBuilder uses for its own semantic search, so BC
+and library vectors are comparable. Each vector is stored as base64 of 256
+little-endian float32s. The exact text behind each vector is defined in
+`src/scripts/import_scripts/cdisc_bc/embeddings.py`.
 
-The `osb_*` files were computed from one particular sponsor library. They match
-most, but not all, of the library in this repository: nodes they do not cover
-are left without an embedding.
+The `osb_*` files were computed from the activity library of the `extended`
+database image. Nodes they do not cover (another sponsor library, or values
+edited after the load) are left without an embedding.
 
 ## Regenerating the embeddings
 
