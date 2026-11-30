@@ -20,6 +20,7 @@ you load the BCs next to is a different one.
 
 import argparse
 import csv
+import hashlib
 import sys
 from os import environ, path
 
@@ -86,6 +87,14 @@ def existing(file_path: str, key: str) -> dict[str, dict]:
     return {r[key]: r for r in read_csv(file_path)}
 
 
+def bc_text_hash(row: dict) -> str:
+    texts = [
+        bc_text(row["short_name"], row["synonyms"], row["definition"], flag)
+        for flag in (True, False)
+    ]
+    return hashlib.sha256("\n".join(texts).encode("utf-8")).hexdigest()[:16]
+
+
 def compute_bc_side(package_dir: str, recompute_all: bool):
     bc_rows = read_csv(path.join(package_dir, "biomedical_concepts.csv"))
     out_dir = path.join(package_dir, EMBEDDINGS_SUBDIR)
@@ -96,12 +105,19 @@ def compute_bc_side(package_dir: str, recompute_all: bool):
     for row in bc_rows:
         if row["bc_id"] and row["bc_id"] not in sources:
             sources[row["bc_id"]] = row
+            digest = bc_text_hash(row)
             old = previous.get(row["bc_id"], {})
+            # A newer COSMoS package may reword a BC: reuse its vectors only
+            # when the text they were computed from is unchanged.
+            unchanged = old.get("text_hash") == digest
             bcs.append(
                 {
                     "bc_id": row["bc_id"],
-                    "embedding": old.get("embedding", ""),
-                    "embedding_no_def": old.get("embedding_no_def", ""),
+                    "text_hash": digest,
+                    "embedding": old.get("embedding", "") if unchanged else "",
+                    "embedding_no_def": (
+                        old.get("embedding_no_def", "") if unchanged else ""
+                    ),
                 }
             )
 
@@ -116,7 +132,7 @@ def compute_bc_side(package_dir: str, recompute_all: bool):
 
     fill(bcs, "embedding", text(True), recompute_all)
     fill(bcs, "embedding_no_def", text(False), recompute_all)
-    write_csv(bc_file, ["bc_id", "embedding", "embedding_no_def"], bcs)
+    write_csv(bc_file, ["bc_id", "text_hash", "embedding", "embedding_no_def"], bcs)
 
     dec_file = path.join(out_dir, "data_element_concepts.csv")
     previous = existing(dec_file, "dec_id")
@@ -181,9 +197,12 @@ OSB_FILES = {
         },
         "query": """
             MATCH (:ActivityItemClassRoot)-[:LATEST]->(v:ActivityItemClassValue)
-            RETURN DISTINCT v.name AS activity_item_class,
-                   coalesce(v.label, '') AS display_label,
-                   coalesce(v.nci_concept_id, '') AS nci_c_code
+            // The loader matches by name, so keep one row per name: a few
+            // names are shared by item classes of different instance classes.
+            WITH v.name AS activity_item_class,
+                 min(coalesce(v.label, '')) AS display_label,
+                 min(coalesce(v.nci_concept_id, '')) AS nci_c_code
+            RETURN activity_item_class, display_label, nci_c_code
             ORDER BY activity_item_class
         """,
     },

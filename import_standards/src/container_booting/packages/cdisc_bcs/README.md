@@ -9,14 +9,32 @@ into the `extended` database image by `db/Dockerfile` when `IMPORT_CDISC_BCS=tru
 Run it after the sponsor data import: the OSB-side embeddings only attach to
 nodes that already exist.
 
+## Source
+
+The CSVs come from [CDISC COSMoS](https://github.com/cdisc-org/COSMoS) `export/`,
+pinned to one commit, which `cosmos_source.json` records along with a checksum
+per file. COSMoS has no tags or releases, so the commit is the version. To move
+to a newer COSMoS state:
+
+```shell
+uv run poe download_cosmos_package                  # latest main, or --ref <commit>
+uv run poe compute_cdisc_bc_embeddings              # vectors for new or reworded BCs and DECs
+uv run poe test                                     # package integrity checks
+```
+
+The `.xlsx` exports duplicate the CSVs and `export/archive` holds past packages;
+neither is downloaded.
+
 ## Files
 
 | File | Content |
 |---|---|
-| `biomedical_concepts.csv` | One row per BC × DEC (a BC with no DEC has one row with an empty `dec_id`). Same columns as the CDISC COSMoS BC export, packages 2024-12-17 to 2025-11-18. |
-| `categories.csv` | Every BC category used in `bc_categories`. |
-| `hierarchy.csv` | One row per BC, with its full path to the root in `bc_hierarchy_full` and its depth in `bc_hierarchy_level`. |
-| `embeddings/biomedical_concepts.csv` | `bc_id` → `embedding` (short name, synonyms and definition) and `embedding_no_def` (short name and synonyms). |
+| `biomedical_concepts.csv` | COSMoS `cdisc_biomedical_concepts_latest.csv`: one row per BC × DEC (a BC with no DEC has one row with an empty `dec_id`). |
+| `hierarchy.csv` | COSMoS `cdisc_biomedical_concepts_hierarchy_latest.csv`: one row per BC, with its path to the root in `bc_hierarchy_full` and its depth in `bc_hierarchy_level`. |
+| `dataset_specializations.csv` | COSMoS `cdisc_sdtm_dataset_specializations_latest.csv`: one row per SDTM variable of a dataset specialization (`vlm_group_id`). Not loaded yet. |
+| `categories.csv` | Every BC category used in `bc_categories`, derived at download. |
+| `cosmos_source.json` | COSMoS commit, date and file checksums. |
+| `embeddings/biomedical_concepts.csv` | `bc_id` → `embedding` (short name, synonyms and definition) and `embedding_no_def` (short name and synonyms), with a hash of that text so a reworded BC gets a new vector. |
 | `embeddings/data_element_concepts.csv` | `dec_id` → `embedding` of the DEC label. |
 | `embeddings/osb_activity_instances.csv` | `topic_code` → `embedding` (name and definition) and `embedding_no_def` (name). |
 | `embeddings/osb_activities.csv` | Activity `name` → `embedding`. |
@@ -36,7 +54,7 @@ edited after the load) are left without an embedding.
 ## Regenerating the embeddings
 
 ```shell
-uv run poe compute_cdisc_bc_embeddings                         # fill missing vectors only
+uv run poe compute_cdisc_bc_embeddings                         # new rows, or rows whose text changed
 uv run poe compute_cdisc_bc_embeddings --all                   # recompute everything
 uv run poe compute_cdisc_bc_embeddings --refresh-osb-from-db   # rebuild osb_* from the MDR DB in .env
 ```
@@ -63,8 +81,11 @@ The BC nodes are unversioned and invisible to the API. They are reference data
 for exploring how CDISC BCs line up with the OSB activity library, not library
 items.
 
-The load is additive: re-running it is safe, but BCs, links or categories that
-a newer package drops are not removed.
+Re-running the load is safe. Every BC in the package has its outgoing
+`HAS_PARENT`, `HAS_CATEGORY` and `HAS_DATA_ELEMENT` links replaced, so moving to a
+newer package cannot leave a BC with two parents. Relationships into a BC, such as
+mappings from the OSB library, are never touched. BCs that a newer package drops
+are kept, with their old links.
 
 A `--build-context cdiscdata=…` override of the CDISC packages in `db/Dockerfile`
 replaces this directory along with the rest of `packages/`.

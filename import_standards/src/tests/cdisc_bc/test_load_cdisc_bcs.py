@@ -158,3 +158,30 @@ def test_package_osb_embedding_files_decode(file_name, key, columns):
     )
     assert rows
     assert all(len(r[c]) == EMBEDDING_DIMENSIONS for r in rows for c in columns)
+
+
+def test_package_dataset_specializations_reference_the_bc_package(package):
+    rows = loader.read_csv(f"{PACKAGE_DIR}/dataset_specializations.csv")
+    assert rows
+    assert {r["bc_id"] for r in rows} <= package["bc_ids"]
+    assert {r["dec_id"] for r in rows if r["dec_id"]} <= package["dec_ids"]
+    # vlm_group_id identifies a specialization: one BC, domain and SDTMIG range.
+    owners = {}
+    for r in rows:
+        owner = (r["bc_id"], r["domain"], r["sdtmig_start_version"])
+        assert owners.setdefault(r["vlm_group_id"], owner) == owner
+    variables = [(r["vlm_group_id"], r["sdtm_variable"]) for r in rows]
+    assert len(variables) == len(set(variables))
+
+
+def test_package_records_its_cosmos_commit():
+    import json
+
+    with open(f"{PACKAGE_DIR}/cosmos_source.json", encoding="utf-8") as f:
+        source = json.load(f)
+    assert len(source["commit"]) == 40
+    assert {
+        "biomedical_concepts.csv",
+        "hierarchy.csv",
+        "dataset_specializations.csv",
+    } <= set(source["files"])

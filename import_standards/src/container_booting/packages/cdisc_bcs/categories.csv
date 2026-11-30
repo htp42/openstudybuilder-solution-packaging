@@ -8,6 +8,12 @@ ADC
 AIMS
 AIMS Clinical Classification Question
 AIMS01
+AJCC Cancer Staging Manual
+AJCC Cancer Staging Manual 7th Edition Clinical Classification
+AJCC V7
+AJCC V7 Clinical Classification Question
+AJCC1
+AJCC7
 APACHE II
 APACHE II Clinical Classification Question
 APCH1
@@ -16,23 +22,29 @@ ATLAS Clinical Classification Question
 ATLAS Score Clinical Classification
 ATLAS1
 Abnormal Blood Chemistry and Hematology Test Results
+Abnormal Finding
 Abnormal Involuntary Movement Scale Clinical Classification
 Abnormal Laboratory Test Results
 Acceptability Surveys
 Acute Physiology and Chronic Health Evaluation II Clinical Classification
+Administration
 Adverse Events
 Age
 Allergen-induced Antibody Measurements
 Alzheimer's Disease Assessment Scale-Cognitive CDISC Version Functional Test
 Analysis
 Antibody Measurements
+Arterial Blood Gas Measurements
 Assay
 Assays
+Attribute
 Autoantibody Measurements
 BPRS-A
 BPRS-Anchored Clinical Classification Question
 BPRSA1
+Behaviors
 Biochemical Process
+Biological Clearance Rates
 Biopsies
 Biospecimen Events
 Biospecimen Findings
@@ -40,9 +52,12 @@ Birth Event
 Blinding
 Blood Cell Count Ratio Measurements
 Blood Cell Counts
+Blood Chemistry Measurement
 Blood Oxygen Levels
 Blood Pressure
+Blood Protein Measurements
 Body Measurements
+Body Water Measurement
 Breast Cancer
 Breast Cancer Diagnostic Procedures
 Breast Cancer Procedures
@@ -62,21 +77,27 @@ Cancer
 Cancer Biomarkers
 Carcinogenic Nitrosamines
 Carcinoma
+Cardiac Function Study
+Cardiovascular Examination
+Cardiovascular Findings
 Cardiovascular System Finding
 Cause of Death
 Characteristic
 Characteristics
 Chemistry Tests
-ChemistryTests
 Child-Pugh
 Child-Pugh Clinical Classification
 Child-Pugh Clinical Classification Question
 Choriogonadotropin Measurements
+Clearance Rates
 Clinical Courses
+Clinical Events
 Clinical Findings Indicator
 Clinical Findings Indicators
 Clinical Global Impression Generic Modification Version Questionnaire
 Clinical Interpretation
+Clinical Interventions
+Clinical Observations
 Clinical Test Result
 Clinical Test Results
 Clinical Trial Attribute
@@ -88,21 +109,32 @@ Coagulation Study
 Combat Exposure Scale Questionnaire
 Concomitant Medication
 Consent
+Contact Information
+Coombs Tests
+Creatinine Measurements
 DILI
+Date
 Death
 Death Diagnosis and Details
 Death Indicator
 Demographic Data
 Demographics
 Diagnostic Assays
+Diagnostic Factor
+Diagnostic Factors
 Diagnostic Imaging
 Diagnostic Procedure
 Diagnostic Procedures
 Diagnostic Tests
+Dietary Mineral Measurements
+Dietary Practices
+Disease Grade
+Disease Morphology
 Disease Response
 Disease Response Criteria
 Disease Response and Clinical Classification
 Disposition Events
+Drug Accountability
 Drug Class Measurements
 Drug-Induced Liver Injury
 ECG Abnormalities
@@ -117,7 +149,6 @@ EQ-5D-5L
 EQ-5D-5L Questionnaire Question
 EQ5D02
 Eastern Cooperative Oncology Group Performance Status Clinical Classification
-Education
 Electrocardiogram Abnormalities
 Electrocardiogram Findings
 Electrocardiogram Interpretation
@@ -126,17 +157,23 @@ Electrolyte Measurements
 Eligibility Criteria
 End Date
 Endocrine Tests
+Endoscopic Procedure
+Energy Expenditure
 Erythrocyte Counts
 Estimation Method
 Ethnicity
 European Quality of Life Five Dimension Five Level Scale Questionnaire
 Event Occurrence Indicators
 Events
+Excreation Rates
 Expected Indicator
 Exposure
 Exposure Reported Name of Treatment
-Exposure as Collected
+Factor
+Factor III Measurements
 Fat Quantification
+Fetal Body Measurements
+Fetal Heart Findings
 Fibrin Degragation Products
 Findings
 Findings About Cardiovascular Events
@@ -164,24 +201,33 @@ HCG Measurements
 Hamilton Anxiety Rating Scale Clinical Classification
 Harvey-Bradshaw Index Clinical Classification
 Harvey-Bradshaw Index Clinical Classification Question
+Healthcare Encounters
+Heart Findings
+Heart Rate Variability
 Height
 Hematology Tests
+Hematopoietic System Findings
 Hemoglobin Measurements
 Histopathology Findings
 Hormone Measurements
 IRANO 2015
 IWC HALLEK CLL 2018
 Identification
+Imaging Procedure
 Immunodiagnostic Procedure
 Immunogenicity Specimen Assessments
 Immunoglobulin A Measurements
 Immunoglobulin E Measurements
+Immunoglobulin G Measurements
 Immunoglobulin M Measurements
+Immunohematology Tests
 Immunology Tests
 Inclusion Exclusion Criteria
 Inclusion Exclusion Criteria Yes No Indicator
 Indicator
 Indicators
+Insulin Measurement
+Integumentary System Findings
 Intervention or Procedure
 Interventions
 Isometric Muscle Strength
@@ -204,8 +250,11 @@ Liver Findings
 Liver Function Tests
 Location
 Longest Diameter
+MVAI
+MVAI1
 Mass Measurement
 Mass Measurements
+Meal Data
 Mean Diameter
 Means
 Medical Conditions
@@ -217,37 +266,50 @@ Medical Procedure
 Medical Status
 Medication Administration
 Metastasis
+Microbial Susceptibility Tests
+Microbial-induced Antibody Measurement
 Microbial-induced Antibody Measurements
 Microbiology Tests
 Microsatellite Instability Analysis
 Microscopic Findings
 Mixed Category Laboratory Procedure
+Modified Van Assche Index Clinical Classification
+Modified Van Assche Index Clinical Classification Question
 Molecular Analysis
 Molecular Genetic Variation
 Molecular Measurements
 Morphologic Findings
 Musculoskeletal Finding
 Musculoskeletal Findings
+NM
 Nervous System Findings
 Neutrophil Counts
 Nitroso Carcinogens
 Non-Protocol Disposition Events
+Nuclear Medicine
 Number
 Oncology Standards
+Operations
 Ophthalmic Examination
 Ophthalmic Findings
 Organ Transplant Status
 Other Events
 Oximetry Tests
 Oxygen Saturation Measurements
+PASI FREDRIKSSON
+PASI03
 PGI
 PGI Generic Modification Version Questionnaire Question
 PGI01
 PONTE-DI-LEGNO CONSORTIUM 2022
-Pathology Results
+Pathology
 Patient Global Impression Generic Modification Version Questionnaire
+Peptide Hormone Measurement
+Person Status
 Personal Attribute
+Personal Attributes
 Personal Medical History
+Physical Examination
 Physical Examination Finding
 Physical Property
 Physical Strength
@@ -255,6 +317,7 @@ Population Group
 Presenting Conditions
 Procedures
 Properties
+Property
 Protein Measurements
 Protein or Enzyme Measurements
 Protein or Enzyme Type Measurement
@@ -263,7 +326,12 @@ Protein or Riboprotein Complexes
 Prothrombin Activity Measurements
 Prothrombin Measurements
 Protocol Disposition Events
+Protocol Events
 Protocol Milestones
+Psoriasis Area and Severity Index Fredriksson Version Clinical Classification
+Psoriasis Area and Severity Index Fredriksson Version Clinical Classification Question
+Pulmonary Function Test
+Pulmonary Function Tests
 QRS
 QRS Instrument Question
 QRS Instrument Questions
@@ -272,6 +340,7 @@ Questionnaires
 RAJKUMAR MYELOMA 2011
 RANO
 RECIST 1.1
+RETIRED
 RS
 RUTG01
 RUTGEERTS SCORE
@@ -287,7 +356,7 @@ Reported Events
 Reproductive Findings
 Research or Clinical Assessment Tools
 Research or Clinical Assessmnet Tools
-Respiratory Findings
+Respiratory System Findings
 Rutgeerts Score Clinical Classification
 Rutgeerts Score Clinical Classification Question
 SARS-CoV-2 Tests
@@ -295,11 +364,11 @@ SIX MINUTE WALK
 SIXMW1
 Score
 Serology Tests
+Shear Wave Elastography
 Skeletal Examination
 Skin Response
 Social Circumstances
 Socioeconomic Factors
-Socioeconomic Status
 Source
 Staging
 Start Date
@@ -309,6 +378,7 @@ Subject Disposition
 Substance Administration
 Substance Use
 Surgeries
+Surgical Procedure
 Surveys
 Survival
 Symptom
@@ -326,23 +396,30 @@ Tanner Scale-Boy
 Tanner Scale-Boy Clinical Classification Question
 Tanner Scale-Girl
 Tanner Scale-Girl Clinical Classification Question
+Temperature
+Temporal Qualifier
 Termporal Qualifiers
 Test Names
 Test Occurrence
 Test Performed
 Therapeutic Procedure
 Time
+Tomography
 Transcription Process
 Trial Summary
+Troponin Measurements
+Tumor Identification
 Tumor Measurements
 Tumor Results
 Tumor/Lesion Identification
 Tumor/Lesion Results
+Type
 Urinalysis
 Urinary System Findings
 Urine Chemistry Tests
-Urine Protein Measurement
 Urine Protein Measurements
+Urogenital Surgical Procedure
+Urologic Surgical Procedure
 Virology Tests
 Vital Signs
 Vitamin Measurements

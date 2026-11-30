@@ -128,6 +128,9 @@ graph and how to regenerate the embeddings.
 uv run poe import_cdisc_bcs_into_mdr 'TEST' ''  # Second argument is to specify a different package directory
 ```
 
+The package is downloaded from CDISC COSMoS, pinned to a commit, with
+`uv run poe download_cosmos_package [--ref <commit>]`.
+
 ---
 
 ## Evaluating package changes before an import

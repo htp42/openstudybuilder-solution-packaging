@@ -50,6 +50,7 @@ bulk_import_data_models = "python -m src.scripts.wrapper.cdisc_data_models.wrapp
 import_cdisc_data_models_into_cdisc_db = "python -m src.scripts.wrapper.cdisc_data_models.wrapper_import_into_cdisc_db"
 import_data_models_from_cdisc_db_into_mdr = "python -m src.scripts.wrapper.cdisc_data_models.wrapper_import_from_cdisc_db_into_mdr"
 import_cdisc_bcs_into_mdr = "python -m src.scripts.import_scripts.cdisc_bc.load_cdisc_bcs"
+download_cosmos_package = "python -m src.scripts.import_scripts.cdisc_bc.download_cosmos_package"
 # Authoring-time only: pulls sentence-transformers (and torch) into a throwaway
 # overlay so neither lands in uv.lock, the SBOM or the database image.
 compute_cdisc_bc_embeddings = "uv run --with sentence-transformers python -m src.scripts.import_scripts.cdisc_bc.compute_embeddings"

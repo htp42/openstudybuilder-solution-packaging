@@ -27,8 +27,11 @@ after the sponsor data import. Nodes the files do not cover are left without an
 embedding; `compute_embeddings.py --refresh-osb-from-db` rebuilds those files
 from the database at hand.
 
-The load is additive (MERGE): re-running it is safe, but it does not remove
-BCs, links or categories that a newer package dropped.
+Re-running is safe. Each BC in the package gets its outgoing HAS_PARENT,
+HAS_CATEGORY and HAS_DATA_ELEMENT links replaced, so a newer package that moves
+a BC in the hierarchy does not leave it with two parents. Relationships INTO a
+BC (mappings from the OSB library) are never touched. BCs, DECs and categories
+that a newer package dropped are kept, with their old links.
 
 Usage (from import_standards/):
     uv run poe import_cdisc_bcs_into_mdr [author_id] [package_dir]
@@ -285,6 +288,13 @@ def run_batched(session, query: str, rows: list[dict], label: str) -> int:
     return total
 
 
+CLEAR_BC_PACKAGE_LINKS = """
+UNWIND $rows AS row
+MATCH (b:BC {uid: row.uid})-[r:HAS_PARENT|HAS_CATEGORY|HAS_DATA_ELEMENT]->()
+DELETE r
+RETURN count(r) AS count
+"""
+
 MERGE_CATEGORIES = """
 UNWIND $rows AS row
 MERGE (c:BCCategory {uid: row.uid})
@@ -451,6 +461,12 @@ def import_cdisc_bcs(author_id: str, package_dir: str | None = None):
             run_batched(session, MERGE_CATEGORIES, categories, "BCCategory nodes")
             run_batched(session, MERGE_DECS, decs, "BCDataElementConcept nodes")
             run_batched(session, MERGE_BCS, bcs, "BC nodes")
+            run_batched(
+                session,
+                CLEAR_BC_PACKAGE_LINKS,
+                [{"uid": bc["uid"]} for bc in bcs],
+                "previous BC links cleared",
+            )
             run_batched(
                 session, MERGE_BC_CATEGORY_LINKS, bc_category_links, "HAS_CATEGORY"
             )
