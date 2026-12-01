@@ -120,7 +120,8 @@ uv run poe import_cdisc_data_models_into_cdisc_db 'TEST' ''  # Second argument i
 ### Import CDISC Biomedical Concepts into the MDR database
 
 Loads the BC package committed under `src/container_booting/packages/cdisc_bcs`,
-with precomputed embeddings, straight into the MDR database. Run it after the
+with precomputed embeddings and the SDTM Dataset Specializations, straight into
+the MDR database. Run it after the
 sponsor data import. See that directory's `README.md` for the files, the resulting
 graph and how to regenerate the embeddings.
 

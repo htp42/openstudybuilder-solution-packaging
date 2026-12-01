@@ -1,5 +1,6 @@
 """
-Load CDISC Biomedical Concepts, with precomputed embeddings, into the MDR database.
+Load CDISC Biomedical Concepts, with precomputed embeddings, and their SDTM
+Dataset Specializations into the MDR database.
 
 Reads the package directory ($CDISC_BCS_DIR, else $CDISC_DATA_DIR/cdisc_bcs if it
 exists, else the committed src/container_booting/packages/cdisc_bcs):
@@ -9,6 +10,10 @@ exists, else the committed src/container_booting/packages/cdisc_bcs):
                                               (:BC)-[:HAS_CATEGORY]->(:BCCategory)
                                               (:BC)-[:HAS_DATA_ELEMENT]->(:BCDataElementConcept)
     hierarchy.csv                          -> (:BC)-[:HAS_PARENT]->(:BC), BC.hierarchy_level
+    dataset_specializations.csv            -> (:DatasetSpecialization)-[:SPECIALIZES]->(:BC) and
+                                              their (:DatasetSpecializationVariable)s, linked
+                                              to CT, SDTM variable classes and DECs
+                                              (see dataset_specializations.py)
     embeddings/biomedical_concepts.csv     -> BC.embedding, BC.embedding_no_def
     embeddings/data_element_concepts.csv   -> BCDataElementConcept.embedding
     embeddings/osb_activity_instances.csv  -> ActivityInstanceValue.embedding(_no_def), by topic_code
@@ -42,6 +47,7 @@ import sys
 import time
 from os import environ, path
 
+from src.scripts.import_scripts.cdisc_bc import dataset_specializations as dss
 from src.scripts.import_scripts.cdisc_bc.embeddings import (
     EMBEDDING_DIMENSIONS,
     EMBEDDINGS_SUBDIR,
@@ -72,6 +78,7 @@ UNIQUE_CONSTRAINTS = [
     ("bc_uid", "BC"),
     ("bc_category_uid", "BCCategory"),
     ("bc_dec_uid", "BCDataElementConcept"),
+    *dss.UNIQUE_CONSTRAINTS,
 ]
 
 FULLTEXT_INDEXES = [
@@ -80,6 +87,7 @@ FULLTEXT_INDEXES = [
     ("activity_value_name_fulltext", "ActivityValue", "name"),
     ("activity_instance_value_name_fulltext", "ActivityInstanceValue", "name"),
     ("activity_item_class_value_name_fulltext", "ActivityItemClassValue", "name"),
+    *dss.FULLTEXT_INDEXES,
 ]
 
 VECTOR_INDEXES = [
@@ -444,6 +452,12 @@ def import_cdisc_bcs(author_id: str, package_dir: str | None = None):
         ["embedding"],
     )
 
+    # Optional, so a package from before COSMoS shipped specializations still loads.
+    specializations_file = path.join(package_dir, "dataset_specializations.csv")
+    specialization_rows = (
+        read_csv(specializations_file) if path.exists(specializations_file) else []
+    )
+
     missing = [bc["uid"] for bc in bcs if bc["embedding"] is None]
     if missing:
         print(
@@ -475,6 +489,18 @@ def import_cdisc_bcs(author_id: str, package_dir: str | None = None):
             run_batched(
                 session, SET_HIERARCHY_LEVELS, hierarchy_levels, "BC hierarchy levels"
             )
+
+            if specialization_rows:
+                print("== Loading SDTM Dataset Specializations")
+                resolved = dss.load_dataset_specializations(
+                    session, specialization_rows, run_batched
+                )
+                print("== Specialization links resolved against the MDR database:")
+                for kind, (found, wanted) in resolved.items():
+                    share = f"{100 * found / wanted:.1f}%" if wanted else "-"
+                    print(f"==    {kind:<20} {found:>6} of {wanted:>6}  {share}")
+            else:
+                print("== No dataset_specializations.csv: skipping specializations")
 
             print("== Loading OSB library embeddings (existing nodes only)")
             run_batched(
