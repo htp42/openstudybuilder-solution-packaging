@@ -91,6 +91,7 @@ FULLTEXT_INDEXES = [
 ]
 
 VECTOR_INDEXES = [
+    *dss.VECTOR_INDEXES,
     ("bc_embedding_vector", "BC", "embedding"),
     ("bc_embedding_no_def_vector", "BC", "embedding_no_def"),
     ("bc_dec_embedding_vector", "BCDataElementConcept", "embedding"),
@@ -457,6 +458,19 @@ def import_cdisc_bcs(author_id: str, package_dir: str | None = None):
     specialization_rows = (
         read_csv(specializations_file) if path.exists(specializations_file) else []
     )
+    specialization_embeddings_file = path.join(
+        embeddings_dir, "dataset_specializations.csv"
+    )
+    specialization_embeddings = (
+        {
+            key: vectors["embedding"]
+            for key, vectors in read_embeddings(
+                specialization_embeddings_file, "vlm_group_id", ["embedding"]
+            ).items()
+        }
+        if path.exists(specialization_embeddings_file)
+        else {}
+    )
 
     missing = [bc["uid"] for bc in bcs if bc["embedding"] is None]
     if missing:
@@ -493,7 +507,7 @@ def import_cdisc_bcs(author_id: str, package_dir: str | None = None):
             if specialization_rows:
                 print("== Loading SDTM Dataset Specializations")
                 resolved = dss.load_dataset_specializations(
-                    session, specialization_rows, run_batched
+                    session, specialization_rows, run_batched, specialization_embeddings
                 )
                 print("== Specialization links resolved against the MDR database:")
                 for kind, (found, wanted) in resolved.items():

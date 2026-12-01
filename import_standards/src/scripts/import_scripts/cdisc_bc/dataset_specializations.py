@@ -63,7 +63,10 @@ def variable_uid(vlm_group_id: str, sdtm_variable: str) -> str:
     return f"{vlm_group_id}.{sdtm_variable}"
 
 
-def build_dataset_specializations(rows: list[dict]) -> list[dict]:
+def build_dataset_specializations(
+    rows: list[dict], embeddings: dict[str, list[float]] | None = None
+) -> list[dict]:
+    embeddings = embeddings or {}
     specializations = {}
     for row in rows:
         uid = row["vlm_group_id"]
@@ -77,6 +80,7 @@ def build_dataset_specializations(rows: list[dict]) -> list[dict]:
                 "sdtmig_start_version": _text(row["sdtmig_start_version"]),
                 "sdtmig_end_version": _text(row["sdtmig_end_version"]),
                 "package_date": row["package_date"],
+                "embedding": embeddings.get(uid),
             }
     return list(specializations.values())
 
@@ -166,6 +170,10 @@ UNIQUE_CONSTRAINTS = [
     ("dataset_specialization_variable_uid", "DatasetSpecializationVariable"),
 ]
 
+VECTOR_INDEXES = [
+    ("dataset_specialization_embedding_vector", "DatasetSpecialization", "embedding"),
+]
+
 FULLTEXT_INDEXES = [
     (
         "dataset_specialization_short_name_fulltext",
@@ -194,7 +202,8 @@ SET s.short_name = row.short_name,
     s.vlm_source = row.vlm_source,
     s.sdtmig_start_version = row.sdtmig_start_version,
     s.sdtmig_end_version = row.sdtmig_end_version,
-    s.package_date = row.package_date
+    s.package_date = row.package_date,
+    s.embedding = row.embedding
 WITH s, row
 MATCH (b:BC {uid: row.bc_uid})
 MERGE (s)-[:SPECIALIZES]->(b)
@@ -286,9 +295,14 @@ RETURN count(r) AS count
 """
 
 
-def load_dataset_specializations(session, rows: list[dict], run_batched) -> dict:
+def load_dataset_specializations(
+    session,
+    rows: list[dict],
+    run_batched,
+    embeddings: dict[str, list[float]] | None = None,
+) -> dict:
     """Write the specializations; return how many links resolved per kind."""
-    specializations = build_dataset_specializations(rows)
+    specializations = build_dataset_specializations(rows, embeddings)
     variables = build_specialization_variables(rows)
     relations, outside = build_variable_relations(variables)
 

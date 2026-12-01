@@ -132,6 +132,16 @@ uv run poe import_cdisc_bcs_into_mdr 'TEST' ''  # Second argument is to specify 
 The package is downloaded from CDISC COSMoS, pinned to a commit, with
 `uv run poe download_cosmos_package [--ref <commit>]`.
 
+Then suggest which specialization each activity instance corresponds to,
+measure how well the embedding stage does, and check each mapped instance's
+items against its specialization's variables (read-only, CSV under `reports/`):
+
+```shell
+uv run poe map_cdisc_bcs 'TEST' [--threshold 0.75] [--dry-run]
+uv run poe evaluate_cdisc_bc_mapping
+uv run poe check_cdisc_bc_conformance
+```
+
 ---
 
 ## Evaluating package changes before an import

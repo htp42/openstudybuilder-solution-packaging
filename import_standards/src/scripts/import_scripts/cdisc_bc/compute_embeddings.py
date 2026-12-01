@@ -35,6 +35,8 @@ from src.scripts.import_scripts.cdisc_bc.embeddings import (
     dec_text,
     decode_embedding,
     encode_embedding,
+    model_input,
+    specialization_text,
 )
 from src.scripts.import_scripts.cdisc_bc.load_cdisc_bcs import CDISC_BCS_DIR, read_csv
 
@@ -74,7 +76,10 @@ def fill(rows: list[dict], column: str, text_of, recompute_all: bool):
     if not todo:
         return
     print(f"==  * computing {len(todo)} '{column}' vectors")
-    vectors = get_model().encode([text_of(r) for r in todo], show_progress_bar=True)
+    model = get_model()
+    texts = [text_of(r) for r in todo]
+    texts = [model_input(t, len(model.tokenizer.tokenize(t))) for t in texts]
+    vectors = model.encode(texts, show_progress_bar=True)
     for row, vector in zip(todo, vectors):
         # Normalise after the Matryoshka truncation, so dot product == cosine.
         norm = float((vector**2).sum()) ** 0.5 or 1.0
@@ -156,6 +161,36 @@ def compute_bc_side(package_dir: str, recompute_all: bool):
         recompute_all,
     )
     write_csv(dec_file, ["dec_id", "dec_label", "embedding"], decs)
+
+    # Specialization names often carry what the BC name does not - the specimen
+    # ("Creatinine in Urine") - so they are embedded too, from the name alone.
+    dss_path = path.join(package_dir, "dataset_specializations.csv")
+    if path.exists(dss_path):
+        dss_file = path.join(out_dir, "dataset_specializations.csv")
+        previous = existing(dss_file, "vlm_group_id")
+        specializations, seen = [], set()
+        for row in read_csv(dss_path):
+            uid = row["vlm_group_id"]
+            if uid and uid not in seen:
+                seen.add(uid)
+                old = previous.get(uid, {})
+                unchanged = old.get("short_name") == row["short_name"]
+                specializations.append(
+                    {
+                        "vlm_group_id": uid,
+                        "short_name": row["short_name"],
+                        "embedding": old.get("embedding", "") if unchanged else "",
+                    }
+                )
+        fill(
+            specializations,
+            "embedding",
+            lambda r: specialization_text(r["short_name"]),
+            recompute_all,
+        )
+        write_csv(
+            dss_file, ["vlm_group_id", "short_name", "embedding"], specializations
+        )
 
 
 OSB_FILES = {
@@ -267,8 +302,11 @@ def main():
     for file_name in [
         "biomedical_concepts.csv",
         "data_element_concepts.csv",
+        "dataset_specializations.csv",
         *OSB_FILES,
     ]:
+        if not path.exists(path.join(args.package_dir, EMBEDDINGS_SUBDIR, file_name)):
+            continue
         for row in read_csv(path.join(args.package_dir, EMBEDDINGS_SUBDIR, file_name)):
             for column in ("embedding", "embedding_no_def"):
                 if row.get(column):

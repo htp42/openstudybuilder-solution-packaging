@@ -12,6 +12,13 @@ arrays.
 The text recipes below are what each vector was computed from. They live here
 rather than in `compute_embeddings.py` so a query-side embedding (for a search
 box or a mapping suggestion) can be built the same way.
+
+One model quirk is corrected at encoding time (`model_input`): the model maps
+many single-token texts to one and the same point. "leukocytes", "sex", "race"
+and "height" have a cosine of 1.000 to each other, at 768 dimensions as at 256,
+whatever the library versions, while "glucose" and "albumin" are fine. Repeating
+the word - "leukocytes (leukocytes)" - separates them (0.12 to "sex") without
+adding meaning. A query-side embedding must apply the same rule.
 """
 
 import base64
@@ -48,6 +55,11 @@ def decode_embedding(encoded: str) -> list[float] | None:
     return list(struct.unpack(_FORMAT, raw))
 
 
+def model_input(text: str, token_count: int) -> str:
+    """What is actually fed to the model; `token_count` excludes [CLS]/[SEP]."""
+    return f"{text} ({text})" if token_count == 1 else text
+
+
 def split_semicolons(value: str) -> list[str]:
     return [part.strip() for part in (value or "").split(";") if part.strip()]
 
@@ -71,6 +83,10 @@ def activity_instance_text(
     if with_definition and definition:
         parts.append(definition)
     return " ".join(parts) or topic_code
+
+
+def specialization_text(short_name: str) -> str:
+    return short_name
 
 
 def activity_text(name: str) -> str:

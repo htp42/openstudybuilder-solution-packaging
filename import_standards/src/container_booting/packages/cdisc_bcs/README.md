@@ -36,6 +36,7 @@ neither is downloaded.
 | `cosmos_source.json` | COSMoS commit, date and file checksums. |
 | `embeddings/biomedical_concepts.csv` | `bc_id` → `embedding` (short name, synonyms and definition) and `embedding_no_def` (short name and synonyms), with a hash of that text so a reworded BC gets a new vector. |
 | `embeddings/data_element_concepts.csv` | `dec_id` → `embedding` of the DEC label. |
+| `embeddings/dataset_specializations.csv` | `vlm_group_id` → `embedding` of the specialization name, which often names the specimen ("Creatinine Concentration in Urine"). |
 | `embeddings/osb_activity_instances.csv` | `topic_code` → `embedding` (name and definition) and `embedding_no_def` (name). |
 | `embeddings/osb_activities.csv` | Activity `name` → `embedding`. |
 | `embeddings/osb_activity_item_classes.csv` | Activity item class `name` → `embedding` of its display label. |
@@ -46,6 +47,14 @@ is the model and size OpenStudyBuilder uses for its own semantic search, so BC
 and library vectors are comparable. Each vector is stored as base64 of 256
 little-endian float32s. The exact text behind each vector is defined in
 `src/scripts/import_scripts/cdisc_bc/embeddings.py`.
+
+The model maps many single-token texts to the same point: "Leukocytes", "Sex",
+"Race" and "Height" have a cosine of 1.000 to each other, at 768 dimensions too
+and on older library versions. A single-token text is therefore embedded as
+"Leukocytes (Leukocytes)", which separates it without adding meaning. Anything
+that embeds a query to compare with these vectors must do the same
+(`model_input` in `embeddings.py`). OpenStudyBuilder's own semantic search will
+meet the same behaviour if it embeds bare names.
 
 The `osb_*` files were computed from the activity library of the `extended`
 database image. Nodes they do not cover (another sponsor library, or values
@@ -126,6 +135,101 @@ are kept, with their old links.
 
 A `--build-context cdiscdata=…` override of the CDISC packages in `db/Dockerfile`
 replaces this directory along with the rest of `packages/`.
+
+## Mapping the OSB library
+
+`uv run poe map_cdisc_bcs` suggests, for every activity instance, up to three
+specializations, and for every activity a BC. It writes them on the root nodes,
+so they survive new versions:
+
+```
+(:ActivityInstanceRoot)-[:MAPS_TO_DATASET_SPECIALIZATION {method, score, rank, status,
+     signal_domain, signal_specimen, signal_units, signal_result,
+     similarity_bc, similarity_specialization, mapped_at, mapped_by}]->(:DatasetSpecialization)
+(:ActivityRoot)-[:MAPS_TO_BC {method, score, rank, status, ...}]->(:BC)
+```
+
+- **code**: the instance's test code CT term is the BC (CDISC uses the test's
+  NCIt code as BC id). Its specializations are ranked by four signals: SDTM
+  domain, specimen (read from the topic code and name, since OSB items do not
+  carry a value for it; `UR` counts as urine), unit terms, and result type.
+  Only numeric against non-numeric is a conflict: CDISC types coded results
+  such as the urine presence tests (`...PRES`) as free text without codelist.
+- **embedding**, for the rest: the mean of the cosine to the BC name and to the
+  specialization name, plus the same signals, kept from `--threshold` (0.75).
+- An activity takes the BC most of its instances map to (`method: instances`),
+  else its nearest BC by name.
+
+Every suggestion has `status: 'suggested'`. Set it to `confirmed` or `rejected`
+to review it: a re-run replaces only suggestions and never touches or
+duplicates a reviewed relationship. `--dry-run` writes only the review CSV
+under `reports/`.
+
+### Quality (extended image, COSMoS 41fdf29)
+
+`uv run poe evaluate_cdisc_bc_mapping` hides the test code of the 90 instances
+whose code identifies their BC and asks the embedding stage to find it again.
+For 58 of them the code also singles out one specialization.
+
+| | top 1 | top 3 | top 10 |
+|---|---|---|---|
+| Right BC, name similarity only (mean, no signals) | 82% | 96% | 98% |
+| Right BC, default (mean + signals) | 88% | 98% | 98% |
+| Right specialization, name similarity only | 66% | 91% | 100% |
+| Right specialization, default | 83% | 100% | 100% |
+
+The specimen signal is worth 14 points on the specialization (69% without it);
+it also helped pick the 58 ground-truth specializations, so that gain is
+partly circular. The misses are siblings: total vs direct bilirubin, HbA1c vs
+the HbA1c/haemoglobin ratio, concentration vs presence in urine. They score
+as high as the right answers, so no threshold removes them: review the top 3.
+
+On the 123 instances without a code match (mostly sponsor adjudication items
+in FA and ZA), a hand review of the rank-1 suggestion gives about 5 of 6 right
+from 0.85, about 7 of 10 between 0.75 and 0.85, about 4 of 13 between 0.65 and
+0.75, and almost none below. Most of those items have no CDISC counterpart, so
+an empty answer is the right one for them.
+
+## Checking instances against their specialization
+
+`uv run poe check_cdisc_bc_conformance` (read-only) takes each instance's
+confirmed mapping, else its rank-1 suggestion, and compares its activity items
+with the specialization's variables on their shared SDTM variable class
+(`ActivityItemClassRoot-[:MAPS_VARIABLE_CLASS]->VariableClass<-[:IS_VARIABLE_CLASS]-DatasetSpecializationVariable`).
+Timing and derived variables are skipped. Each variable gets a status:
+
+| status | meaning |
+|---|---|
+| conforms | the item is there and its value agrees, or there is no value to compare |
+| not_set | the item is there without a value, while CDISC assigns one or lists the allowed ones: CDISC could fill it in |
+| sponsor_value | the instance uses its own value where CDISC suggests one outside controlled terminology (`--CAT`: CHEMISTRY vs BIOCHEMISTRY) |
+| differs | the value is not the one CDISC assigns or allows, or the result is numeric on one side only |
+| missing | a mandatory variable with no item, although the instance's class (or a parent) allows one |
+| not_modelled | a mandatory variable no item class of the instance's class maps to |
+| extra | an item whose variable class the specialization does not define |
+
+The report goes to `reports/cdisc_bc_conformance_<timestamp>.csv`, one row per
+instance and variable.
+
+On the extended image (104 mapped instances), 37 of the 88 code mappings and 3
+of the 16 embedding mappings have no `differs`, `missing` or `not_modelled`.
+What the rest show:
+
+- **Standard units** (23 `differs`): CDISC assigns SI units (ukat/L, nmol/L,
+  g/L) where the library uses conventional ones (U/L, mg/L, g/dL).
+- **Specimen** (28 `missing`, 52 `not_set`): CDISC makes `--SPEC` mandatory;
+  the library has the item on some instances, never with a value.
+- **Original units and LOINC** (72 and 24 `not_set`): CDISC lists the allowed
+  units or LOINC code the library could offer.
+- **Wrong mappings**: a `--TESTCD` that differs on an embedding mapping means
+  the name led somewhere the instance's own test code does not (BILIND, the
+  indirect bilirubin, went to urine bilirubin). A result type that differs
+  flags a wrong sibling: this is how the urine dipstick tests, first mapped to
+  the numeric "Concentration in Urine" specializations, were found. pH and
+  urobilinogen in urine remain: the library records them as categoric, and
+  COSMoS has only a numeric specialization for them.
+- **COSMoS data issue**: `UROBILURINPRES` ("Urobilinogen Presence in Urine")
+  specializes the Nitrite BC (C64810), with LBTESTCD NITRITE.
 
 ## Example: an OSB activity instance against a specialization
 
