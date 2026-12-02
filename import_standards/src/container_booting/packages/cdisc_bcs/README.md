@@ -192,7 +192,7 @@ an empty answer is the right one for them.
 
 ## Checking instances against their specialization
 
-`uv run poe check_cdisc_bc_conformance` (read-only) takes each instance's
+`uv run poe check_cdisc_bc_conformance` takes each instance's
 confirmed mapping, else its rank-1 suggestion, and compares its activity items
 with the specialization's variables on their shared SDTM variable class
 (`ActivityItemClassRoot-[:MAPS_VARIABLE_CLASS]->VariableClass<-[:IS_VARIABLE_CLASS]-DatasetSpecializationVariable`).
@@ -209,7 +209,12 @@ Timing and derived variables are skipped. Each variable gets a status:
 | extra | an item whose variable class the specialization does not define |
 
 The report goes to `reports/cdisc_bc_conformance_<timestamp>.csv`, one row per
-instance and variable.
+instance and variable. With `--write`, the check also runs on every candidate
+(not only the one that counts) and stores its result on each
+`MAPS_TO_DATASET_SPECIALIZATION`, as parallel lists the dashboard unwinds:
+`conformance_variables`, `_classes`, `_statuses`, `_expected`, `_actual`, plus
+`conformance_issues` (differs + missing + not_modelled) and
+`conformance_checked_at`.
 
 On the extended image (104 mapped instances), 37 of the 88 code mappings and 3
 of the 16 embedding mappings have no `differs`, `missing` or `not_modelled`.
@@ -230,6 +235,29 @@ What the rest show:
   COSMoS has only a numeric specialization for them.
 - **COSMoS data issue**: `UROBILURINPRES` ("Urobilinogen Presence in Urine")
   specializes the Nitrite BC (C64810), with LBTESTCD NITRITE.
+
+## Reviewing in NeoDash
+
+The "CDISC Biomedical Concepts Mapping" dashboard
+(`db/neodash/cdisc_bc_reports/cdisc_bc_mapping.json`) needs the three steps
+above, with `check_cdisc_bc_conformance --write`. Its pages:
+
+- **Overview**: counts, instances by mapping method and status, the check
+  result by variable class, and the most frequent differences.
+- **Review instances**: click an instance to see its candidate
+  specializations (with their signals), the check against the one shown, and
+  that specialization's variables with the OSB item classes that could carry
+  them. Two forms confirm or reject the mapping shown, or map the instance to
+  any other specialization (`method: manual`, confirmed). Both stamp
+  `reviewed_at` and `reviewed_by: 'NeoDash'`.
+- **Activities → BCs**: each activity's BC, its instances' specializations,
+  and the same two forms for `MAPS_TO_BC`.
+- **Browse CDISC BCs**: category → BCs → their specializations and data
+  element concepts, with what the OSB library already maps to each: the
+  library CDISC would give when starting from an empty one.
+
+The forms write, so the NeoDash user needs write access. A mapping made in the
+dashboard has no check result until the check runs again with `--write`.
 
 ## Example: an OSB activity instance against a specialization
 

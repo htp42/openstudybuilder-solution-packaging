@@ -1,10 +1,10 @@
 """
 Check OSB ActivityInstances against the CDISC Dataset Specialization they map to.
 
-Read-only. Run after `map_cdisc_bcs`. For each activity instance it takes the
-confirmed MAPS_TO_DATASET_SPECIALIZATION, else the rank-1 suggestion (rejected
-ones are ignored), and compares the instance's activity items with the
-specialization's variables. Both sides meet on the SDTM variable class:
+Run after `map_cdisc_bcs`. It compares the activity items of each activity
+instance with the variables of every specialization it maps to (rejected
+mappings aside). The summary and CSV cover the mapping that counts for the
+instance: the confirmed one, else the rank-1 suggestion. Both sides meet on the SDTM variable class:
 
     (:ActivityItemClassRoot)-[:MAPS_VARIABLE_CLASS]->(:VariableClass)
         <-[:IS_VARIABLE_CLASS]-(:DatasetSpecializationVariable)
@@ -29,12 +29,16 @@ Timing variables (the schedule supplies them) and derived ones are not checked.
 Instance items whose variable class the specialization does not define are
 reported as `extra`.
 
-Writes a CSV with one row per instance and variable to reports/.
+Writes a CSV with one row per instance and variable to reports/. With --write
+it also stores the result on every checked MAPS_TO_DATASET_SPECIALIZATION, as
+parallel lists (conformance_variables, _classes, _statuses, _expected, _actual)
+plus conformance_issues and conformance_checked_at, for the NeoDash dashboard.
 
 Usage (from import_standards/):
-    uv run poe check_cdisc_bc_conformance
+    uv run poe check_cdisc_bc_conformance [--write]
 """
 
+import argparse
 import csv
 import time
 from collections import Counter, defaultdict
@@ -260,10 +264,11 @@ MAPPINGS_QUERY = """
 MATCH (ir:ActivityInstanceRoot)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)
 WHERE m.status IN ['confirmed', 'suggested']
 WITH ir, collect({m: m, s: s}) AS maps
-WITH ir, [x IN maps WHERE x.m.status = 'confirmed'] AS confirmed,
-     [x IN maps WHERE x.m.status = 'suggested' AND x.m.rank = 1] AS top
-UNWIND CASE WHEN size(confirmed) > 0 THEN confirmed ELSE top END AS chosen
-WITH ir, chosen.m AS m, chosen.s AS s
+WITH ir, maps, any(x IN maps WHERE x.m.status = 'confirmed') AS has_confirmed
+UNWIND maps AS x
+WITH ir, x.m AS m, x.s AS s,
+     CASE WHEN has_confirmed THEN x.m.status = 'confirmed'
+          ELSE x.m.status = 'suggested' AND x.m.rank = 1 END AS chosen
 MATCH (ir)-[:LATEST]->(iv:ActivityInstanceValue)
 CALL (iv) {
   OPTIONAL MATCH (iv)-[:ACTIVITY_INSTANCE_CLASS]->(:ActivityInstanceClassRoot)
@@ -311,10 +316,41 @@ CALL (s) {
 }
 RETURN ir.uid AS uid, iv.topic_code AS topic_code, iv.name AS name,
        s.uid AS specialization, s.short_name AS specialization_name,
-       s.domain AS spec_domain, m.status AS status, m.method AS method,
+       s.domain AS spec_domain, m.status AS status, m.method AS method, chosen,
        allowed_classes, items, variables
-ORDER BY uid
+ORDER BY uid, specialization
 """
+
+CLEAR_CONFORMANCE = """
+MATCH ()-[m:MAPS_TO_DATASET_SPECIALIZATION]->()
+WHERE m.conformance_checked_at IS NOT NULL
+REMOVE m.conformance_variables, m.conformance_classes, m.conformance_statuses,
+       m.conformance_expected, m.conformance_actual, m.conformance_issues,
+       m.conformance_checked_at
+"""
+
+WRITE_CONFORMANCE = """
+UNWIND $rows AS row
+MATCH (:ActivityInstanceRoot {uid: row.instance_uid})
+      -[m:MAPS_TO_DATASET_SPECIALIZATION]->(:DatasetSpecialization {uid: row.specialization})
+SET m.conformance_variables = row.variables, m.conformance_classes = row.classes,
+    m.conformance_statuses = row.statuses, m.conformance_expected = row.expected,
+    m.conformance_actual = row.actual, m.conformance_issues = row.issues,
+    m.conformance_checked_at = datetime()
+RETURN count(m) AS count
+"""
+
+
+def conformance_properties(findings: list[Finding]) -> dict:
+    """The check result as parallel lists, so a dashboard can unwind them."""
+    return {
+        "variables": [f.variable for f in findings],
+        "classes": [f.variable_class or "" for f in findings],
+        "statuses": [f.status for f in findings],
+        "expected": [f.expected for f in findings],
+        "actual": [f.actual for f in findings],
+        "issues": sum(1 for f in findings if f.status in ISSUES),
+    }
 
 
 def instance_domain(items: list[Item]) -> str | None:
@@ -343,20 +379,32 @@ def print_status_table(rows: list[dict]):
         )
 
 
-def check():
+def check(write: bool = False):
     start = time.time()
     driver = get_mdr_neo4j_driver()
     try:
         records, _, _ = driver.execute_query(
             MAPPINGS_QUERY, database_=NEO4J_MDR_DATABASE
         )
+        if not records:
+            print("== No mapped activity instances: run map_cdisc_bcs first")
+            return
+        stored = report(records)
+        if write:
+            with driver.session(database=NEO4J_MDR_DATABASE) as session:
+                session.execute_write(lambda tx: tx.run(CLEAR_CONFORMANCE).consume())
+                written = session.execute_write(
+                    lambda tx: tx.run(WRITE_CONFORMANCE, rows=stored).single()["count"]
+                )
+            print(f"\n== Stored the result on {written} mappings")
     finally:
         driver.close()
-    if not records:
-        print("== No mapped activity instances: run map_cdisc_bcs first")
-        return
+    print(f"== Done in {round(time.time() - start, 1)} s")
 
-    rows, per_instance = [], []
+
+def report(records) -> list[dict]:
+    """Print the summary, write the CSV, and return what --write stores."""
+    rows, per_instance, stored = [], [], []
     for record in records:
         items = [item_from_record(i) for i in record["items"]]
         variables = [variable_from_record(v) for v in record["variables"]]
@@ -367,6 +415,15 @@ def check():
             variables,
             set(record["allowed_classes"]),
         )
+        stored.append(
+            {
+                "instance_uid": record["uid"],
+                "specialization": record["specialization"],
+                **conformance_properties(findings),
+            }
+        )
+        if not record["chosen"]:
+            continue
         per_instance.append((record, Counter(f.status for f in findings)))
         for f in findings:
             rows.append(
@@ -416,8 +473,18 @@ def check():
         writer.writeheader()
         writer.writerows(rows)
     print(f"\n== Report: {file_path}")
-    print(f"== Done in {round(time.time() - start, 1)} s")
+    return stored
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="store the result on each MAPS_TO_DATASET_SPECIALIZATION",
+    )
+    check(parser.parse_args().write)
 
 
 if __name__ == "__main__":
-    check()
+    main()

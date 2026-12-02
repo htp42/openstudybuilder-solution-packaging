@@ -139,7 +139,7 @@ items against its specialization's variables (read-only, CSV under `reports/`):
 ```shell
 uv run poe map_cdisc_bcs 'TEST' [--threshold 0.75] [--dry-run]
 uv run poe evaluate_cdisc_bc_mapping
-uv run poe check_cdisc_bc_conformance
+uv run poe check_cdisc_bc_conformance [--write]  # --write: store the result for the NeoDash dashboard
 ```
 
 ---

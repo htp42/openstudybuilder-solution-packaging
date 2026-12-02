@@ -1,0 +1,1027 @@
+{
+  "uuid": "6f1d3c52-8b0e-4c7a-9d42-c1b5e7a0f3d8",
+  "title": "CDISC Biomedical Concepts Mapping",
+  "version": "2.4",
+  "settings": {
+    "pagenumber": 0,
+    "editable": true,
+    "fullscreenEnabled": false,
+    "parameters": {
+      "neodash_cdisc_filter": "to review",
+      "neodash_cdisc_filter_display": "to review",
+      "neodash_cdisc_instance": "",
+      "neodash_cdisc_instance_display": "",
+      "neodash_cdisc_specialization": "",
+      "neodash_cdisc_decision": "",
+      "neodash_cdisc_decision_display": "",
+      "neodash_cdisc_manual_specialization": "",
+      "neodash_cdisc_manual_specialization_display": "",
+      "neodash_cdisc_activity": "",
+      "neodash_cdisc_activity_filter": "to review",
+      "neodash_cdisc_activity_filter_display": "to review",
+      "neodash_cdisc_activity_decision": "",
+      "neodash_cdisc_activity_decision_display": "",
+      "neodash_cdisc_manual_bc": "",
+      "neodash_cdisc_manual_bc_display": "",
+      "neodash_cdisc_category": "Liver Function Tests",
+      "neodash_cdisc_category_display": "Liver Function Tests",
+      "neodash_cdisc_bc": "C64433",
+      "neodash_cdisc_bc_display": "C64433 | Alanine Aminotransferase Measurement"
+    },
+    "disableRowLimiting": true,
+    "theme": "light",
+    "queryTimeLimit": 60
+  },
+  "pages": [
+    {
+      "title": "About",
+      "reports": [
+        {
+          "id": "c623c5c3-6d6e-5fec-a5f0-f6b84acfb135",
+          "title": "CDISC Biomedical Concepts in the OSB library",
+          "query": "This dashboard shows how the OSB activity library relates to the **CDISC\nBiomedical Concepts** (BCs) and **SDTM Dataset Specializations** published in\n[CDISC COSMoS](https://github.com/cdisc-org/COSMoS). It needs the BC package\nloaded (extended database image), the mapping run and the conformance check\nstored, from **import_standards/**:\n\n- **uv run poe import_cdisc_bcs_into_mdr**\n- **uv run poe map_cdisc_bcs**\n- **uv run poe check_cdisc_bc_conformance --write**\n\n#### What is mapped to what\n\n- An **activity instance** corresponds to a **dataset specialization**: a test\n  in a domain, with its specimen, units and result type (for example *GLUCPL*,\n  glucose in plasma, LB).\n- An **activity** corresponds to a **BC**: the concept, whatever the specimen\n  (for example *Glucose Measurement*).\n\n#### How suggestions are made\n\n- **code**: the instance's test code term is the BC (CDISC uses the NCIt code\n  of the test as BC id). Its specializations are ranked by domain, specimen,\n  units and result type.\n- **embedding**: for the rest, similarity of the instance name to BC and\n  specialization names, plus the same signals. Kept from a score of 0.75.\n\nAn activity takes the BC most of its instances map to, else its nearest BC by\nname. Up to three suggestions are kept per instance.\n",
+          "x": 0,
+          "y": 0,
+          "width": 12,
+          "height": 9,
+          "type": "text",
+          "selection": {},
+          "settings": {},
+          "schema": []
+        },
+        {
+          "id": "d27c7465-618d-5293-95c2-b6904d97df49",
+          "title": "Reviewing",
+          "query": "Every suggestion is a relationship on the root node, so it survives new\nversions: **MAPS_TO_DATASET_SPECIALIZATION** from an **ActivityInstanceRoot**,\n**MAPS_TO_BC** from an **ActivityRoot**.\n\n**status** is **suggested**, **confirmed** or **rejected**. A new mapping run\nreplaces suggestions only: what you confirm or reject here is kept.\n\nOn **Review instances**, click an instance, then a candidate to see how the\ninstance's items compare with that specialization's variables; confirm or\nreject it, or map the instance to another specialization. Mappings you create\nhere have no check result until the check is run again.\n\n#### Check statuses\n\n| status | meaning |\n|---|---|\n| conforms | the item is there and its value agrees |\n| not_set | the item has no value; CDISC gives one or a list |\n| sponsor_value | a sponsor value where CDISC's is not controlled terminology (**--CAT**) |\n| differs | the value is not the one CDISC assigns or allows, or numeric vs non-numeric result |\n| missing | a mandatory variable without item, although the instance class allows one |\n| not_modelled | a mandatory variable the instance class has no item class for |\n| extra | an item the specialization does not define |\n\nTiming and derived variables are not checked.\n",
+          "x": 12,
+          "y": 0,
+          "width": 12,
+          "height": 9,
+          "type": "text",
+          "selection": {},
+          "settings": {},
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Overview",
+      "reports": [
+        {
+          "id": "1879d274-d535-59ba-b3f0-66cbe7b1e353",
+          "title": "Biomedical Concepts",
+          "query": "MATCH (b:BC) RETURN count(b)\n",
+          "x": 0,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "value",
+          "selection": {},
+          "settings": {
+            "fontSize": 40,
+            "textAlign": "center",
+            "description": "BCs loaded from the COSMoS package."
+          },
+          "schema": []
+        },
+        {
+          "id": "e8cec43a-3c3a-5597-923a-f5073711070a",
+          "title": "Dataset specializations",
+          "query": "MATCH (s:DatasetSpecialization) RETURN count(s)\n",
+          "x": 6,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "value",
+          "selection": {},
+          "settings": {
+            "fontSize": 40,
+            "textAlign": "center",
+            "description": "SDTM dataset specializations loaded from the COSMoS package."
+          },
+          "schema": []
+        },
+        {
+          "id": "fcb81252-0129-52b8-aa59-892ed86da9b8",
+          "title": "Activity instances mapped",
+          "query": "MATCH (ir:ActivityInstanceRoot)-[:LATEST]->(:ActivityInstanceValue)\nWITH count(ir) AS total\nOPTIONAL MATCH (ir:ActivityInstanceRoot)-[m:MAPS_TO_DATASET_SPECIALIZATION]->()\nWHERE m.status IN ['confirmed', 'suggested']\nWITH total, count(DISTINCT ir) AS mapped\nRETURN toString(mapped) + ' / ' + toString(total)\n",
+          "x": 12,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "value",
+          "selection": {},
+          "settings": {
+            "fontSize": 40,
+            "textAlign": "center",
+            "description": "Activity instances with a confirmed or suggested specialization, out of all."
+          },
+          "schema": []
+        },
+        {
+          "id": "58495082-51ca-583d-bdb4-51c8d362e895",
+          "title": "Activities with a BC",
+          "query": "MATCH (ar:ActivityRoot)-[:LATEST]->(:ActivityValue)\nWITH count(ar) AS total\nOPTIONAL MATCH (ar:ActivityRoot)-[m:MAPS_TO_BC]->()\nWHERE m.status IN ['confirmed', 'suggested']\nWITH total, count(DISTINCT ar) AS mapped\nRETURN toString(mapped) + ' / ' + toString(total)\n",
+          "x": 18,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "value",
+          "selection": {},
+          "settings": {
+            "fontSize": 40,
+            "textAlign": "center",
+            "description": "Activities with a confirmed or suggested BC, out of all."
+          },
+          "schema": []
+        },
+        {
+          "id": "bb53cfdb-7229-51e4-a0d9-a03f77a99890",
+          "title": "Activity instances by mapping",
+          "query": "MATCH (ir:ActivityInstanceRoot)-[:LATEST]->(:ActivityInstanceValue)\nOPTIONAL MATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->()\nWITH ir, collect(m) AS ms\nRETURN CASE\n  WHEN any(m IN ms WHERE m.status = 'confirmed') THEN 'confirmed'\n  WHEN any(m IN ms WHERE m.status = 'suggested' AND m.method = 'code') THEN 'suggested by code'\n  WHEN any(m IN ms WHERE m.status = 'suggested') THEN 'suggested by embedding'\n  WHEN size(ms) > 0 THEN 'all rejected'\n  ELSE 'no suggestion' END AS Mapping,\n  count(*) AS Instances\nORDER BY Instances DESC\n",
+          "x": 0,
+          "y": 2,
+          "width": 8,
+          "height": 5,
+          "type": "bar",
+          "selection": {
+            "index": "Mapping",
+            "value": "Instances",
+            "key": "(none)"
+          },
+          "settings": {
+            "barValues": true,
+            "colors": "category10",
+            "marginBottom": 120,
+            "labelRotation": 30,
+            "refreshButtonEnabled": true,
+            "description": "How each activity instance is mapped: by a reviewer, by its test code, by name similarity, or not at all.",
+            "styleRules": [
+              {
+                "field": "Mapping",
+                "condition": "=",
+                "value": "confirmed",
+                "customization": "bar color",
+                "customizationValue": "#4caf50"
+              },
+              {
+                "field": "Mapping",
+                "condition": "=",
+                "value": "suggested by code",
+                "customization": "bar color",
+                "customizationValue": "#1e88e5"
+              },
+              {
+                "field": "Mapping",
+                "condition": "=",
+                "value": "suggested by embedding",
+                "customization": "bar color",
+                "customizationValue": "#64b5f6"
+              },
+              {
+                "field": "Mapping",
+                "condition": "=",
+                "value": "all rejected",
+                "customization": "bar color",
+                "customizationValue": "#e53935"
+              },
+              {
+                "field": "Mapping",
+                "condition": "=",
+                "value": "no suggestion",
+                "customization": "bar color",
+                "customizationValue": "#bdbdbd"
+              }
+            ]
+          },
+          "schema": []
+        },
+        {
+          "id": "9831a288-b817-5292-aa3e-86ab7b993ea1",
+          "title": "Check result of the mappings that count, by variable class",
+          "query": "MATCH (ir:ActivityInstanceRoot)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWHERE m.status IN ['confirmed', 'suggested']\nWITH ir, collect({m: m, s: s}) AS ms\nWITH ir, CASE WHEN any(x IN ms WHERE x.m.status = 'confirmed')\n              THEN [x IN ms WHERE x.m.status = 'confirmed']\n              ELSE [x IN ms WHERE x.m.rank = 1] END AS chosen\nUNWIND chosen AS c\nWITH ir, c.m AS m, c.s AS s\n\nWHERE m.conformance_statuses IS NOT NULL\nUNWIND range(0, size(m.conformance_statuses) - 1) AS i\nWITH CASE WHEN m.conformance_classes[i] = '' THEN m.conformance_variables[i]\n          ELSE m.conformance_classes[i] END AS class,\n     m.conformance_statuses[i] AS status\nRETURN class AS `Variable class`, status AS Status, count(*) AS Count\nORDER BY Count DESC\n",
+          "x": 8,
+          "y": 2,
+          "width": 16,
+          "height": 5,
+          "type": "bar",
+          "selection": {
+            "index": "Variable class",
+            "value": "Count",
+            "key": "Status"
+          },
+          "settings": {
+            "groupMode": "stacked",
+            "colors": "category10",
+            "legend": true,
+            "legendWidth": 110,
+            "marginBottom": 90,
+            "labelRotation": 45,
+            "refreshButtonEnabled": true,
+            "description": "For each instance's confirmed mapping (else its best suggestion): how its items compare with the specialization's variables. See the About page for the statuses.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "conforms",
+                "customization": "bar color",
+                "customizationValue": "#4caf50"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "not_set",
+                "customization": "bar color",
+                "customizationValue": "#64b5f6"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "sponsor_value",
+                "customization": "bar color",
+                "customizationValue": "#1e88e5"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "extra",
+                "customization": "bar color",
+                "customizationValue": "#bdbdbd"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "differs",
+                "customization": "bar color",
+                "customizationValue": "#e53935"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "missing",
+                "customization": "bar color",
+                "customizationValue": "#fb8c00"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "not_modelled",
+                "customization": "bar color",
+                "customizationValue": "#fdd835"
+              }
+            ]
+          },
+          "schema": []
+        },
+        {
+          "id": "933d3d01-a1f2-52b8-9829-9a4119b1fd52",
+          "title": "Most frequent differences",
+          "query": "MATCH (ir:ActivityInstanceRoot)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWHERE m.status IN ['confirmed', 'suggested']\nWITH ir, collect({m: m, s: s}) AS ms\nWITH ir, CASE WHEN any(x IN ms WHERE x.m.status = 'confirmed')\n              THEN [x IN ms WHERE x.m.status = 'confirmed']\n              ELSE [x IN ms WHERE x.m.rank = 1] END AS chosen\nUNWIND chosen AS c\nWITH ir, c.m AS m, c.s AS s\n\nWHERE m.conformance_statuses IS NOT NULL\nUNWIND range(0, size(m.conformance_statuses) - 1) AS i\nWITH m, i WHERE m.conformance_statuses[i] IN ['differs', 'sponsor_value']\nRETURN m.conformance_classes[i] AS `Variable class`, m.conformance_statuses[i] AS Status,\n       m.conformance_expected[i] AS `CDISC expects`, m.conformance_actual[i] AS `OSB has`,\n       count(*) AS Instances\nORDER BY Instances DESC\n",
+          "x": 0,
+          "y": 7,
+          "width": 24,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "Values where the OSB library and CDISC disagree, most frequent first.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "conforms",
+                "customization": "cell color",
+                "customizationValue": "#5FE8866E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "not_set",
+                "customization": "cell color",
+                "customizationValue": "#00B5FF6E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "sponsor_value",
+                "customization": "cell color",
+                "customizationValue": "#00B5FF6E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "extra",
+                "customization": "cell color",
+                "customizationValue": "#DDDDDD"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "differs",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "missing",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "not_modelled",
+                "customization": "cell color",
+                "customizationValue": "rgba(255, 164, 0, 0.43)"
+              }
+            ],
+            "columnWidths": "[1.5,1.2,4,4,1]"
+          },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Review instances",
+      "reports": [
+        {
+          "id": "b5a73ad0-2e1b-5d1a-ae78-24b95ad440ce",
+          "title": "Find an activity instance",
+          "query": "MATCH (ir:ActivityInstanceRoot)-[:LATEST]->(iv:ActivityInstanceValue)\nWHERE toLower(iv.name) CONTAINS toLower($input) OR toLower(iv.topic_code) CONTAINS toLower($input)\nRETURN ir.uid AS value, iv.topic_code + ' | ' + iv.name AS display\nORDER BY display LIMIT 50\n",
+          "x": 0,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "Activity instance",
+            "parameterName": "neodash_cdisc_instance",
+            "helperText": "Topic code or name; or click an instance below",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "361d93a1-8e29-5b59-b62d-67b5b4c932d3",
+          "title": "Show",
+          "query": "UNWIND ['all', 'to review', 'confirmed', 'with issues', 'no suggestion'] AS v\nWITH v WHERE v CONTAINS toLower($input)\nRETURN v AS value, v AS display\n",
+          "x": 6,
+          "y": 0,
+          "width": 4,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "Filter",
+            "parameterName": "neodash_cdisc_filter",
+            "helperText": "Which instances to list",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "e9e8cfbb-cd72-5163-9ce5-be8f401603c0",
+          "title": "Activity instances",
+          "query": "MATCH (ir:ActivityInstanceRoot)-[:LATEST]->(iv:ActivityInstanceValue)\nOPTIONAL MATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWHERE m.status IN ['confirmed', 'suggested']\nWITH ir, iv, [x IN collect({m: m, s: s}) WHERE x.m IS NOT NULL] AS ms\nWITH ir, iv, coalesce(head([x IN ms WHERE x.m.status = 'confirmed']),\n                      head([x IN ms WHERE x.m.rank = 1])) AS top\nWITH ir, iv, top, coalesce(top.m.status, 'none') AS status\nWHERE $neodash_cdisc_filter IN ['', 'all']\n   OR ($neodash_cdisc_filter = 'to review' AND status = 'suggested')\n   OR ($neodash_cdisc_filter = 'confirmed' AND status = 'confirmed')\n   OR ($neodash_cdisc_filter = 'no suggestion' AND status = 'none')\n   OR ($neodash_cdisc_filter = 'with issues' AND top.m.conformance_issues > 0)\nRETURN iv.topic_code AS `Topic code`, iv.name AS Name, top.s.uid AS Specialization,\n       top.m.method AS Method, round(top.m.score, 3) AS Score, status AS Status,\n       top.m.conformance_issues AS Issues, ir.uid AS UID\nORDER BY Name\n",
+          "x": 0,
+          "y": 2,
+          "width": 10,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "Activity instances with the specialization that counts for them (confirmed, else the best suggestion). Click a topic code to select the instance. Issues: variables that differ, are missing or are not modelled.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "confirmed",
+                "customization": "cell color",
+                "customizationValue": "#5FE8866E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "suggested",
+                "customization": "cell color",
+                "customizationValue": "rgba(255, 164, 0, 0.43)"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "rejected",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              }
+            ],
+            "actionsRules": [
+              {
+                "condition": "Click",
+                "field": "Topic code",
+                "value": "UID",
+                "customization": "set variable",
+                "customizationValue": "cdisc_instance"
+              },
+              {
+                "condition": "Click",
+                "field": "Topic code",
+                "value": "Specialization",
+                "customization": "set variable",
+                "customizationValue": "cdisc_specialization"
+              },
+              {
+                "condition": "Click",
+                "field": "Topic code",
+                "value": "Topic code",
+                "customization": "set variable",
+                "customizationValue": "cdisc_instance_display"
+              }
+            ],
+            "columnWidths": "[2.2,3,1.8,1.2,1,1.2,0.8,1.5]"
+          },
+          "schema": []
+        },
+        {
+          "id": "dd805cc7-93f9-50f2-bcf3-a89887d6598e",
+          "title": "How to review",
+          "query": "1. **Click a topic code** in the list: its candidates appear on the right,\n   and the check compares it with the specialization that counts for it.\n2. **Click another candidate** to compare with that one instead.\n3. **Confirm or reject** the specialization shown in the check, or **map**\n   the instance to any other specialization (it is confirmed at once).\n\nConfirmed and rejected mappings are kept when the mapping runs again. The\ncheck of a mapping made here appears after\n**check_cdisc_bc_conformance --write** runs again.\n\n**Signals**: ✓ agrees, ✗ contradicts, · unknown on one side.\n",
+          "x": 0,
+          "y": 6,
+          "width": 10,
+          "height": 4,
+          "type": "text",
+          "selection": {},
+          "settings": {},
+          "schema": []
+        },
+        {
+          "id": "f2794e3d-bdbd-5f47-b096-a5bde9c42fe2",
+          "title": "Candidate specializations of the selected instance",
+          "query": "MATCH (:ActivityInstanceRoot {uid: $neodash_cdisc_instance})\n      -[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)-[:SPECIALIZES]->(b:BC)\nWITH m, s, b, [k IN ['domain', 'specimen', 'units', 'result'] |\n     k + CASE m['signal_' + k] WHEN 1 THEN ' ✓' WHEN -1 THEN ' ✗' ELSE ' ·' END] AS signals\nRETURN m.rank AS Rank, s.uid AS Specialization, s.short_name AS Name, b.short_name AS BC,\n       s.domain AS Domain, m.method AS Method, round(m.score, 3) AS Score,\n       reduce(acc = '', x IN signals | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + x) AS Signals,\n       m.status AS Status, m.conformance_issues AS Issues\nORDER BY CASE m.status WHEN 'confirmed' THEN 0 WHEN 'suggested' THEN 1 ELSE 2 END, Rank\n",
+          "x": 10,
+          "y": 0,
+          "width": 14,
+          "height": 3,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "Click a specialization to compare the instance with it below. Signals: ✓ agrees, ✗ contradicts, · unknown.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "confirmed",
+                "customization": "cell color",
+                "customizationValue": "#5FE8866E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "suggested",
+                "customization": "cell color",
+                "customizationValue": "rgba(255, 164, 0, 0.43)"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "rejected",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              }
+            ],
+            "actionsRules": [
+              {
+                "condition": "Click",
+                "field": "Specialization",
+                "value": "Specialization",
+                "customization": "set variable",
+                "customizationValue": "cdisc_specialization"
+              }
+            ],
+            "columnWidths": "[0.7,1.8,3,2.2,0.9,1.1,0.9,3.5,1.1,0.8]"
+          },
+          "schema": []
+        },
+        {
+          "id": "82f8fc1a-c202-5099-9a58-073fed636bc0",
+          "title": "Check: instance items against the specialization's variables",
+          "query": "MATCH (ir:ActivityInstanceRoot {uid: $neodash_cdisc_instance})\n      -[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWITH ir, m, s\nORDER BY CASE WHEN s.uid = $neodash_cdisc_specialization THEN 0\n              WHEN m.status = 'confirmed' THEN 1\n              WHEN m.status = 'suggested' THEN 2 ELSE 3 END, m.rank\nLIMIT 1\n\nWHERE m.conformance_variables IS NOT NULL\nUNWIND range(0, size(m.conformance_variables) - 1) AS i\nRETURN s.uid AS Specialization, m.conformance_variables[i] AS Variable,\n       m.conformance_classes[i] AS Class, m.conformance_statuses[i] AS Status,\n       m.conformance_expected[i] AS `CDISC expects`, m.conformance_actual[i] AS `OSB has`\n",
+          "x": 10,
+          "y": 3,
+          "width": 14,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "For the clicked candidate, else the confirmed or best one. Empty for a mapping made here until the conformance check runs again with --write.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "conforms",
+                "customization": "cell color",
+                "customizationValue": "#5FE8866E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "not_set",
+                "customization": "cell color",
+                "customizationValue": "#00B5FF6E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "sponsor_value",
+                "customization": "cell color",
+                "customizationValue": "#00B5FF6E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "extra",
+                "customization": "cell color",
+                "customizationValue": "#DDDDDD"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "differs",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "missing",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "not_modelled",
+                "customization": "cell color",
+                "customizationValue": "rgba(255, 164, 0, 0.43)"
+              }
+            ],
+            "columnWidths": "[1.6,1.6,1.3,1.3,4,3]"
+          },
+          "schema": []
+        },
+        {
+          "id": "dc796643-db2b-53bb-9846-ec45b9313eb8",
+          "title": "Confirm or reject this mapping",
+          "query": "MATCH (ir:ActivityInstanceRoot {uid: $neodash_cdisc_instance})\n      -[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWITH ir, m, s\nORDER BY CASE WHEN s.uid = $neodash_cdisc_specialization THEN 0\n              WHEN m.status = 'confirmed' THEN 1\n              WHEN m.status = 'suggested' THEN 2 ELSE 3 END, m.rank\nLIMIT 1\n\nSET m.status = $neodash_cdisc_decision, m.reviewed_at = datetime(), m.reviewed_by = 'NeoDash'\nRETURN s.uid AS specialization, m.status AS status\n",
+          "x": 10,
+          "y": 7,
+          "width": 7,
+          "height": 3,
+          "type": "forms",
+          "selection": {},
+          "settings": {
+            "formFields": [
+              {
+                "type": "Custom Query",
+                "settings": {
+                  "type": "Custom Query",
+                  "entityType": "Decision",
+                  "parameterName": "neodash_cdisc_decision",
+                  "helperText": "confirmed, rejected, or back to suggested",
+                  "suggestionLimit": 50,
+                  "overridePropertyDisplayName": true
+                },
+                "query": "UNWIND ['confirmed', 'rejected', 'suggested'] AS v\nWITH v WHERE v CONTAINS toLower($input)\nRETURN v AS value, v AS display"
+              }
+            ],
+            "runButtonText": "Save",
+            "confirmationMessage": "Saved.",
+            "clearParametersAfterSubmit": true,
+            "hasResetButton": false,
+            "description": "Sets the status of the mapping shown in the check: the clicked candidate, else the confirmed one, else the best suggestion. Click an instance first."
+          },
+          "schema": []
+        },
+        {
+          "id": "54f2d265-9969-582a-984d-9d502d0d66f9",
+          "title": "Map to another specialization",
+          "query": "MATCH (ir:ActivityInstanceRoot {uid: $neodash_cdisc_instance})\nMATCH (s:DatasetSpecialization {uid: $neodash_cdisc_manual_specialization})\nMERGE (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s)\nON CREATE SET m.method = 'manual', m.mapped_at = datetime(), m.mapped_by = 'NeoDash'\nSET m.status = 'confirmed', m.reviewed_at = datetime(), m.reviewed_by = 'NeoDash'\nRETURN s.uid AS specialization, m.status AS status\n",
+          "x": 17,
+          "y": 7,
+          "width": 7,
+          "height": 3,
+          "type": "forms",
+          "selection": {},
+          "settings": {
+            "formFields": [
+              {
+                "type": "Custom Query",
+                "settings": {
+                  "type": "Custom Query",
+                  "entityType": "Specialization",
+                  "parameterName": "neodash_cdisc_manual_specialization",
+                  "helperText": "Code or name, e.g. GLUCPL or glucose plasma",
+                  "suggestionLimit": 50,
+                  "overridePropertyDisplayName": true
+                },
+                "query": "MATCH (s:DatasetSpecialization)\nWHERE toLower(s.short_name) CONTAINS toLower($input) OR toLower(s.uid) CONTAINS toLower($input)\nRETURN s.uid AS value, s.uid + ' | ' + s.short_name + ' (' + s.domain + ')' AS display\nORDER BY size(s.short_name) LIMIT 50"
+              }
+            ],
+            "runButtonText": "Map and confirm",
+            "confirmationMessage": "Mapped and confirmed.",
+            "clearParametersAfterSubmit": true,
+            "hasResetButton": false,
+            "description": "Creates (or confirms) a mapping from the selected instance to the chosen specialization."
+          },
+          "schema": []
+        },
+        {
+          "id": "c250f2e3-7c4e-5922-98fc-0f2a05fa543d",
+          "title": "Variables of the specialization shown in the check",
+          "query": "MATCH (ir:ActivityInstanceRoot {uid: $neodash_cdisc_instance})\n      -[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWITH ir, m, s\nORDER BY CASE WHEN s.uid = $neodash_cdisc_specialization THEN 0\n              WHEN m.status = 'confirmed' THEN 1\n              WHEN m.status = 'suggested' THEN 2 ELSE 3 END, m.rank\nLIMIT 1\n\nMATCH (s)-[h:HAS_VARIABLE]->(v:DatasetSpecializationVariable)\nOPTIONAL MATCH (v)-[:IS_VARIABLE_CLASS]->(vc:VariableClass)\nOPTIONAL MATCH (vc)<-[:MAPS_VARIABLE_CLASS]-(:ActivityItemClassRoot)-[:LATEST]->(aic)\nWITH h, v, collect(DISTINCT aic.name) AS item_classes\nRETURN h.order AS `#`, v.sdtm_variable AS Variable, v.role AS Role,\n       CASE WHEN v.mandatory_variable THEN 'Y' ELSE '' END AS Mandatory,\n       v.origin_type AS Origin, v.codelist AS Codelist,\n       coalesce(v.assigned_value,\n                CASE WHEN size(v.value_list) > 0 THEN 'one of ' +\n                  reduce(acc = head(v.value_list), x IN tail(v.value_list) | acc + ', ' + x) END)\n         AS Value,\n       reduce(acc = '', x IN item_classes | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + x)\n         AS `OSB item classes`\nORDER BY `#`\n",
+          "x": 0,
+          "y": 10,
+          "width": 24,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "The CDISC definition of the specialization, with the OSB item classes that could carry each variable.",
+            "columnWidths": "[0.5,1.4,1.2,1,1,1,5,4]"
+          },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Activities → BCs",
+      "reports": [
+        {
+          "id": "3c67c0b1-b111-5f0e-b0d4-440e1162d872",
+          "title": "Show",
+          "query": "UNWIND ['all', 'to review', 'confirmed', 'no suggestion'] AS v\nWITH v WHERE v CONTAINS toLower($input)\nRETURN v AS value, v AS display\n",
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "Filter",
+            "parameterName": "neodash_cdisc_activity_filter",
+            "helperText": "Which activities to list",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "3405022b-ce14-52fc-842c-4eced1fae064",
+          "title": "How to review",
+          "query": "**Click an activity** to see its instances and the BC each one maps to, then\nconfirm or reject the activity's BC, or map it to another one.\n",
+          "x": 4,
+          "y": 0,
+          "width": 8,
+          "height": 2,
+          "type": "text",
+          "selection": {},
+          "settings": {},
+          "schema": []
+        },
+        {
+          "id": "45913578-c5aa-5e4f-8f63-89ec20029b12",
+          "title": "Activities and their BC",
+          "query": "MATCH (ar:ActivityRoot)-[:LATEST]->(av:ActivityValue)\nOPTIONAL MATCH (ar)-[m:MAPS_TO_BC]->(b:BC)\nWHERE m.status IN ['confirmed', 'suggested']\nWITH ar, av, m, b, coalesce(m.status, 'none') AS status\nWHERE $neodash_cdisc_activity_filter IN ['', 'all']\n   OR ($neodash_cdisc_activity_filter = 'to review' AND status = 'suggested')\n   OR ($neodash_cdisc_activity_filter = 'confirmed' AND status = 'confirmed')\n   OR ($neodash_cdisc_activity_filter = 'no suggestion' AND status = 'none')\nRETURN av.name AS Activity, b.uid AS BC, b.short_name AS `BC name`, m.method AS Method,\n       round(m.score, 3) AS Score, status AS Status, ar.uid AS UID\nORDER BY Activity\n",
+          "x": 0,
+          "y": 2,
+          "width": 12,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "Method 'instances': the BC most of the activity's instances map to (score: the share that agree). 'embedding': the nearest BC by name. Click an activity to select it.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "confirmed",
+                "customization": "cell color",
+                "customizationValue": "#5FE8866E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "suggested",
+                "customization": "cell color",
+                "customizationValue": "rgba(255, 164, 0, 0.43)"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "rejected",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              }
+            ],
+            "actionsRules": [
+              {
+                "condition": "Click",
+                "field": "Activity",
+                "value": "UID",
+                "customization": "set variable",
+                "customizationValue": "cdisc_activity"
+              }
+            ],
+            "columnWidths": "[3,1.1,3,1.2,0.9,1.1,1.5]"
+          },
+          "schema": []
+        },
+        {
+          "id": "07259d22-a475-5381-b183-834acaf0fa6d",
+          "title": "Instances of the selected activity",
+          "query": "MATCH (ar:ActivityRoot {uid: $neodash_cdisc_activity})-[:LATEST]->(:ActivityValue)\n      -[:HAS_GROUPING]->(:ActivityGrouping)<-[:HAS_ACTIVITY]-(:ActivityInstanceGroupingValue)\n      <-[:LATEST]-(:ActivityInstanceGroupingRoot)<-[:HAS_GROUPING_ROOT]-(ir:ActivityInstanceRoot)\n      -[:LATEST]->(iv:ActivityInstanceValue)\nWITH DISTINCT ir, iv\nOPTIONAL CALL (ir) {\n\nMATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)\nWHERE m.status IN ['confirmed', 'suggested']\nWITH ir, collect({m: m, s: s}) AS ms\nWITH ir, CASE WHEN any(x IN ms WHERE x.m.status = 'confirmed')\n              THEN [x IN ms WHERE x.m.status = 'confirmed']\n              ELSE [x IN ms WHERE x.m.rank = 1] END AS chosen\nUNWIND chosen AS c\nWITH ir, c.m AS m, c.s AS s\n\n  MATCH (s)-[:SPECIALIZES]->(b:BC)\n  RETURN s, b, m\n}\nRETURN iv.topic_code AS `Topic code`, iv.name AS Instance, s.uid AS Specialization,\n       b.uid AS BC, b.short_name AS `BC name`, m.status AS Status\nORDER BY `Topic code`\n",
+          "x": 12,
+          "y": 0,
+          "width": 12,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "Each instance's specialization (confirmed, else best suggestion) and the BC it belongs to.",
+            "styleRules": [
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "confirmed",
+                "customization": "cell color",
+                "customizationValue": "#5FE8866E"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "suggested",
+                "customization": "cell color",
+                "customizationValue": "rgba(255, 164, 0, 0.43)"
+              },
+              {
+                "field": "Status",
+                "condition": "=",
+                "value": "rejected",
+                "customization": "cell color",
+                "customizationValue": "#FF11116E"
+              }
+            ]
+          },
+          "schema": []
+        },
+        {
+          "id": "076ac263-d6d0-5224-91de-21662579c4d3",
+          "title": "Confirm or reject the BC",
+          "query": "MATCH (:ActivityRoot {uid: $neodash_cdisc_activity})-[m:MAPS_TO_BC]->(b:BC)\nWITH m, b ORDER BY CASE m.status WHEN 'confirmed' THEN 0 WHEN 'suggested' THEN 1 ELSE 2 END\nLIMIT 1\nSET m.status = $neodash_cdisc_activity_decision, m.reviewed_at = datetime(), m.reviewed_by = 'NeoDash'\nRETURN b.uid AS bc, m.status AS status\n",
+          "x": 12,
+          "y": 4,
+          "width": 6,
+          "height": 3,
+          "type": "forms",
+          "selection": {},
+          "settings": {
+            "formFields": [
+              {
+                "type": "Custom Query",
+                "settings": {
+                  "type": "Custom Query",
+                  "entityType": "Decision",
+                  "parameterName": "neodash_cdisc_activity_decision",
+                  "helperText": "confirmed, rejected, or back to suggested",
+                  "suggestionLimit": 50,
+                  "overridePropertyDisplayName": true
+                },
+                "query": "UNWIND ['confirmed', 'rejected', 'suggested'] AS v\nWITH v WHERE v CONTAINS toLower($input)\nRETURN v AS value, v AS display"
+              }
+            ],
+            "runButtonText": "Save",
+            "confirmationMessage": "Saved.",
+            "clearParametersAfterSubmit": true,
+            "hasResetButton": false,
+            "description": "Sets the status of the selected activity's BC mapping."
+          },
+          "schema": []
+        },
+        {
+          "id": "72d65098-4e40-5884-a3bd-c11d2fad6a9f",
+          "title": "Map to another BC",
+          "query": "MATCH (ar:ActivityRoot {uid: $neodash_cdisc_activity})\nMATCH (b:BC {uid: $neodash_cdisc_manual_bc})\nMERGE (ar)-[m:MAPS_TO_BC]->(b)\nON CREATE SET m.method = 'manual', m.mapped_at = datetime(), m.mapped_by = 'NeoDash'\nSET m.status = 'confirmed', m.reviewed_at = datetime(), m.reviewed_by = 'NeoDash'\nRETURN b.uid AS bc, m.status AS status\n",
+          "x": 18,
+          "y": 4,
+          "width": 6,
+          "height": 3,
+          "type": "forms",
+          "selection": {},
+          "settings": {
+            "formFields": [
+              {
+                "type": "Custom Query",
+                "settings": {
+                  "type": "Custom Query",
+                  "entityType": "BC",
+                  "parameterName": "neodash_cdisc_manual_bc",
+                  "helperText": "NCIt code or name",
+                  "suggestionLimit": 50,
+                  "overridePropertyDisplayName": true
+                },
+                "query": "MATCH (b:BC)\nWHERE toLower(b.short_name) CONTAINS toLower($input) OR toLower(b.uid) CONTAINS toLower($input)\nRETURN b.uid AS value, b.uid + ' | ' + b.short_name AS display\nORDER BY size(b.short_name) LIMIT 50"
+              }
+            ],
+            "runButtonText": "Map and confirm",
+            "confirmationMessage": "Mapped and confirmed.",
+            "clearParametersAfterSubmit": true,
+            "hasResetButton": false,
+            "description": "Creates (or confirms) a mapping from the selected activity to the chosen BC."
+          },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Browse CDISC BCs",
+      "reports": [
+        {
+          "id": "ccde69d0-f79b-54ec-b984-2b572672e70c",
+          "title": "Starting from an empty library",
+          "query": "CDISC already defines what a lab or vital signs library needs: each **BC** is\na candidate **activity**, each of its **dataset specializations** a candidate\n**activity instance**, with its items (test code, specimen, units, allowed\nresults) given by the specialization's variables. Browse by category; the last\ncolumns show what the OSB library already maps to each.\n",
+          "x": 0,
+          "y": 0,
+          "width": 10,
+          "height": 3,
+          "type": "text",
+          "selection": {},
+          "settings": {},
+          "schema": []
+        },
+        {
+          "id": "b845f74a-70be-5d6e-a78b-8c540ac5da12",
+          "title": "Category",
+          "query": "MATCH (c:BCCategory)<-[:HAS_CATEGORY]-(b:BC)\nWITH c, count(b) AS n\nWHERE toLower(c.uid) CONTAINS toLower($input)\nRETURN c.uid AS value, c.uid + ' (' + toString(n) + ')' AS display\nORDER BY n DESC LIMIT 100\n",
+          "x": 10,
+          "y": 0,
+          "width": 7,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "BC category",
+            "parameterName": "neodash_cdisc_category",
+            "helperText": "e.g. Liver Findings, Vital Signs",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "a63562d4-6872-5103-a0e3-21014e5bbe98",
+          "title": "Biomedical Concept",
+          "query": "MATCH (b:BC)\nWHERE toLower(b.short_name) CONTAINS toLower($input) OR toLower(b.uid) CONTAINS toLower($input)\nRETURN b.uid AS value, b.uid + ' | ' + b.short_name AS display\nORDER BY size(b.short_name) LIMIT 50\n",
+          "x": 17,
+          "y": 0,
+          "width": 7,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "BC",
+            "parameterName": "neodash_cdisc_bc",
+            "helperText": "Name or NCIt code; or click a BC below",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "3abee154-5c54-53cb-a07c-c93721a1f011",
+          "title": "BCs in the category",
+          "query": "MATCH (c:BCCategory {uid: $neodash_cdisc_category})<-[:HAS_CATEGORY]-(b:BC)\nOPTIONAL MATCH (b)-[:HAS_PARENT]->(p:BC)\nCALL (b) {\n  OPTIONAL MATCH (b)<-[:SPECIALIZES]-(s:DatasetSpecialization)\n  OPTIONAL MATCH (s)<-[m:MAPS_TO_DATASET_SPECIALIZATION]-(ir:ActivityInstanceRoot)\n  WHERE m.status IN ['confirmed', 'suggested']\n  RETURN count(DISTINCT s) AS specializations, count(DISTINCT ir) AS instances\n}\nCALL (b) {\n  OPTIONAL MATCH (b)<-[m:MAPS_TO_BC]-(ar:ActivityRoot)-[:LATEST]->(av:ActivityValue)\n  WHERE m.status IN ['confirmed', 'suggested']\n  RETURN collect(av.name) AS activities\n}\nRETURN b.uid AS BC, b.short_name AS Name, p.short_name AS Parent,\n       specializations AS Specializations, instances AS `OSB instances`,\n       reduce(acc = '', x IN activities | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + x)\n         AS `OSB activities`\nORDER BY Name\n",
+          "x": 0,
+          "y": 3,
+          "width": 12,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "Click a BC to see its specializations and data elements. OSB columns count confirmed and suggested mappings.",
+            "actionsRules": [
+              {
+                "condition": "Click",
+                "field": "BC",
+                "value": "BC",
+                "customization": "set variable",
+                "customizationValue": "cdisc_bc"
+              },
+              {
+                "condition": "Click",
+                "field": "BC",
+                "value": "Name",
+                "customization": "set variable",
+                "customizationValue": "cdisc_bc_display"
+              }
+            ],
+            "columnWidths": "[1.1,3,2.5,1.2,1.1,3]"
+          },
+          "schema": []
+        },
+        {
+          "id": "bcba585f-4e2a-581c-b764-0f5572b8f837",
+          "title": "Dataset specializations of the selected BC",
+          "query": "MATCH (b:BC {uid: $neodash_cdisc_bc})<-[:SPECIALIZES]-(s:DatasetSpecialization)\nCALL (s) {\n  OPTIONAL MATCH (s)-[:HAS_VARIABLE]->(v:DatasetSpecializationVariable)-[:IS_VARIABLE_CLASS]->(vc:VariableClass)\n  WHERE vc.uid IN ['--SPEC', '--ORRES', '--ORRESU', '--STRESU']\n  RETURN head(collect(CASE vc.uid WHEN '--SPEC' THEN coalesce(v.assigned_value,\n           reduce(acc = '', x IN v.value_list | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + x)) END)) AS specimen,\n         head(collect(CASE vc.uid WHEN '--ORRES' THEN\n           CASE WHEN v.codelist IS NOT NULL THEN 'coded' ELSE v.data_type END END)) AS result,\n         head(collect(CASE vc.uid WHEN '--STRESU' THEN v.assigned_value END)) AS standard_unit\n}\nCALL (s) {\n  OPTIONAL MATCH (s)<-[m:MAPS_TO_DATASET_SPECIALIZATION]-(:ActivityInstanceRoot)-[:LATEST]->(iv:ActivityInstanceValue)\n  WHERE m.status IN ['confirmed', 'suggested']\n  RETURN collect(iv.topic_code + ' (' + m.status + ')') AS instances\n}\nRETURN s.uid AS Specialization, s.short_name AS Name, s.domain AS Domain,\n       specimen AS Specimen, result AS Result, standard_unit AS `Standard unit`,\n       reduce(acc = '', x IN instances | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + x)\n         AS `OSB instances`\nORDER BY Name\n",
+          "x": 12,
+          "y": 2,
+          "width": 12,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "The candidate activity instances for this BC. Their full variable lists are on the Review instances page.",
+            "columnWidths": "[1.8,3,0.8,1.5,1,1.2,3]"
+          },
+          "schema": []
+        },
+        {
+          "id": "611c14c1-a683-5b50-91cc-9213e7f5b995",
+          "title": "Data element concepts of the selected BC",
+          "query": "MATCH (b:BC {uid: $neodash_cdisc_bc})-[h:HAS_DATA_ELEMENT]->(d:BCDataElementConcept)\nRETURN d.uid AS DEC, d.dec_label AS Label, h.data_type AS `Data type`,\n       reduce(acc = '', x IN coalesce(h.example_set, []) | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + x)\n         AS Examples\nORDER BY Label\n",
+          "x": 12,
+          "y": 6,
+          "width": 12,
+          "height": 4,
+          "type": "table",
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "allowDownload": true,
+            "refreshButtonEnabled": true,
+            "description": "What the BC is made of, independent of SDTM: these become the activity's items.",
+            "columnWidths": "[1.2,3,1,5]"
+          },
+          "schema": []
+        }
+      ]
+    }
+  ],
+  "parameters": {},
+  "extensions": {
+    "active": true,
+    "activeReducers": [],
+    "advanced-charts": {
+      "active": true
+    },
+    "styling": {
+      "active": true
+    },
+    "actions": {
+      "active": true
+    },
+    "forms": {
+      "active": true
+    }
+  }
+}

@@ -127,3 +127,19 @@ def test_domain_mismatch():
     assert [(f.variable, f.status, f.expected, f.actual) for f in findings] == [
         ("DOMAIN", "differs", "FA", "ZA")
     ]
+
+
+def test_conformance_properties_are_parallel_lists():
+    findings = [
+        c.Finding("LBTESTCD", "--TESTCD", "conforms", "GLUC", "GLUC"),
+        c.Finding("LBSPEC", "--SPEC", "missing"),
+        c.Finding("loinc", None, "extra"),
+    ]
+    assert c.conformance_properties(findings) == {
+        "variables": ["LBTESTCD", "LBSPEC", "loinc"],
+        "classes": ["--TESTCD", "--SPEC", ""],
+        "statuses": ["conforms", "missing", "extra"],
+        "expected": ["GLUC", "", ""],
+        "actual": ["GLUC", "", ""],
+        "issues": 1,
+    }
