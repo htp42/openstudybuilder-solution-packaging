@@ -107,7 +107,8 @@ ARG SPONSOR_DATASET_DIR="import_sponsor_data/datafiles"
 ARG PROTOCOL_IMPORTS=""
 # "true" loads the CDISC Biomedical Concepts package (import_standards/src/
 # container_booting/packages/cdisc_bcs) after the sponsor data, so the BC
-# embeddings can attach to the activity library it created (extended variant).
+# embeddings can attach to the activity library it created, then maps that
+# library to the BCs and adds the review dashboard (extended variant).
 ARG IMPORT_CDISC_BCS="false"
 
 # NEO4J_MDR_AUTH_PASSWORD is intentionally NOT declared as an ARG — it is supplied
@@ -300,8 +301,17 @@ RUN --mount=type=secret,id=neo4j_mdr_auth_password \
     && sleep 10 && cd ../import_sponsor_data && uv run poe import_all && uv run poe import_feature_flags \
     # protocol datasets, if any
     && if [ -n "$PROTOCOL_IMPORTS" ]; then sh protocol_imports/import_protocols.sh $PROTOCOL_IMPORTS; fi \
-    # CDISC Biomedical Concepts, if requested (straight to Neo4j, not through the API)
-    && if [ "$IMPORT_CDISC_BCS" = "true" ]; then (cd ../import_standards && uv run poe import_cdisc_bcs_into_mdr TESTUSER); fi \
+    # CDISC Biomedical Concepts, if requested (straight to Neo4j, not through the API):
+    # load the package, suggest a specialization per activity instance and a BC per
+    # activity, store the conformance check on each suggestion, and add the NeoDash
+    # dashboard that reviews them
+    && if [ "$IMPORT_CDISC_BCS" = "true" ]; then \
+        (cd ../import_standards \
+            && uv run poe import_cdisc_bcs_into_mdr TESTUSER \
+            && uv run poe map_cdisc_bcs \
+            && uv run poe check_cdisc_bc_conformance --write) \
+        && (cd ../db && NEODASH_DATE="$reportDate" uv run poe import_reports neodash/cdisc_bc_reports); \
+    fi \
     # stop the api
     && sleep 10 && kill -INT $api_pid && wait $api_pid \
     # get database name

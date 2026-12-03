@@ -27,7 +27,8 @@ services:
         CDISC_CT_DIR_NAME: ${CDISC_CT_DIR_NAME:-cdisc_ct}
         # Protocol datasets under import_sponsor_data/protocol_imports to import, space-separated
         PROTOCOL_IMPORTS: ${PROTOCOL_IMPORTS:-}
-        # "true" also loads the CDISC Biomedical Concepts package (extended variant)
+        # "true" also loads the CDISC Biomedical Concepts package, maps the activity
+        # library to it and adds the review dashboard (extended variant)
         IMPORT_CDISC_BCS: ${IMPORT_CDISC_BCS:-false}
         UID: ${UID:-1000}
         EXTRA_CA_CERT: ${EXTRA_CA_CERT:-}

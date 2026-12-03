@@ -6,6 +6,9 @@ the two can be compared by meaning rather than by name.
 
 Loaded by `uv run poe import_cdisc_bcs_into_mdr` (from `import_standards/`), and
 into the `extended` database image by `db/Dockerfile` when `IMPORT_CDISC_BCS=true`.
+That image also runs the mapping (`map_cdisc_bcs`), stores the conformance check
+(`check_cdisc_bc_conformance --write`) and imports the review dashboard, so its
+suggestions are there to review from the start.
 Run it after the sponsor data import: the OSB-side embeddings only attach to
 nodes that already exist.
 
@@ -240,7 +243,8 @@ What the rest show:
 
 The "CDISC Biomedical Concepts Mapping" dashboard
 (`db/neodash/cdisc_bc_reports/cdisc_bc_mapping.json`) needs the three steps
-above, with `check_cdisc_bc_conformance --write`. Its pages:
+above, with `check_cdisc_bc_conformance --write`; the `extended` image comes
+with all of it. Its pages:
 
 - **Overview**: counts, instances by mapping method and status, the check
   result by variable class, and the most frequent differences.
