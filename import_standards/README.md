@@ -117,6 +117,31 @@ uv run poe import_cdisc_data_models_into_cdisc_db 'TEST' ''  # Second argument i
 # Both model and IG will be imported, for example SDTM and SDTMIG
 ```
 
+### Import CDISC Biomedical Concepts into the MDR database
+
+Loads the BC package committed under `src/container_booting/packages/cdisc_bcs`,
+with precomputed embeddings and the SDTM Dataset Specializations, straight into
+the MDR database. Run it after the
+sponsor data import. See that directory's `README.md` for the files, the resulting
+graph and how to regenerate the embeddings.
+
+```shell
+uv run poe import_cdisc_bcs_into_mdr 'TEST' ''  # Second argument is to specify a different package directory
+```
+
+The package is downloaded from CDISC COSMoS, pinned to a commit, with
+`uv run poe download_cosmos_package [--ref <commit>]`.
+
+Then suggest which specialization each activity instance corresponds to,
+measure how well the embedding stage does, and check each mapped instance's
+items against its specialization's variables (read-only, CSV under `reports/`):
+
+```shell
+uv run poe map_cdisc_bcs 'TEST' [--threshold 0.75] [--dry-run]
+uv run poe evaluate_cdisc_bc_mapping
+uv run poe check_cdisc_bc_conformance [--write]  # --write: store the result for the NeoDash dashboard
+```
+
 ---
 
 ## Evaluating package changes before an import

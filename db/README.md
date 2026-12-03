@@ -297,6 +297,16 @@ Run it with uv, specifying the directory where the reports JSON files are stored
 $ uv run poe import_reports "neodash_reports"
 ```
 
+`neodash/cdisc_bc_reports/` holds the "CDISC Biomedical Concepts Mapping"
+dashboard. It only has data where the CDISC BC package is loaded and mapped
+(see `import_standards/src/container_booting/packages/cdisc_bcs/README.md`),
+so it is kept apart from the reports every image gets: the build imports it only
+when `IMPORT_CDISC_BCS=true` (the `extended` image), after the mapping. Its JSON
+is a raw NeoDash export, which `import_reports` wraps when `NEODASH_DATE` is set:
+```
+$ NEODASH_DATE=2026-12-01 uv run poe import_reports neodash/cdisc_bc_reports
+```
+
 ## How to Connect to NeoDash  
 
 NeoDash can be accessed in two ways:  

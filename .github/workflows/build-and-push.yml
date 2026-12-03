@@ -197,6 +197,7 @@ jobs:
           # imported into the database image, space-separated
           if [ "$VARIANT" = "extended" ]; then
             echo "PROTOCOL_IMPORTS=eCS-DS-001" >> $GITHUB_ENV
+            echo "IMPORT_CDISC_BCS=true" >> $GITHUB_ENV
           fi
 
       - name: Build and push ${{ matrix.service }}
