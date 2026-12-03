@@ -44,13 +44,56 @@ export const INITIAL_LANGUAGE = AVAILABLE_LANGUAGES.includes(storedLanguage)
   ? storedLanguage
   : import.meta.env.VUE_APP_I18N_LOCALE || 'en'
 
+const RTL_LANGUAGES = ['ar', 'dv', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi']
+
+function textDirection(language) {
+  try {
+    const locale = new Intl.Locale(language)
+    const info = locale.getTextInfo?.() ?? locale.textInfo
+    if (info?.direction) return info.direction
+  } catch {
+    // Unknown language tag: fall through to the static list
+  }
+  return RTL_LANGUAGES.includes(language.split('-')[0]) ? 'rtl' : 'ltr'
+}
+
 document.documentElement.lang = INITIAL_LANGUAGE
+// Vuetify mirrors its own components; this covers native elements and app CSS
+document.documentElement.dir = textDirection(INITIAL_LANGUAGE)
+
+// vue-i18n's default plural rule only knows "one | other" and
+// "zero | one | other". Languages with more CLDR categories (Arabic: 6, Russian
+// and Polish: 4) write one form per category, in CLDR order
+// (zero | one | two | few | many | other), and are resolved with Intl.
+const CLDR_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other']
+
+function cldrPluralRule(language) {
+  const rules = new Intl.PluralRules(language)
+  const categories = rules
+    .resolvedOptions()
+    .pluralCategories.sort(
+      (a, b) => CLDR_ORDER.indexOf(a) - CLDR_ORDER.indexOf(b)
+    )
+  if (categories.length <= 3) return null
+  return (choice, choicesLength, defaultRule) =>
+    choicesLength === categories.length
+      ? categories.indexOf(rules.select(choice))
+      : defaultRule(choice, choicesLength)
+}
+
+const pluralRules = Object.fromEntries(
+  AVAILABLE_LANGUAGES.map((language) => [
+    language,
+    cldrPluralRule(language),
+  ]).filter(([, rule]) => rule)
+)
 
 const instance = createI18n({
   legacy: false,
   locale: INITIAL_LANGUAGE,
   fallbackLocale: FALLBACK_LANGUAGE,
   warnHtmlMessage: false,
+  pluralRules,
   messages,
 })
 

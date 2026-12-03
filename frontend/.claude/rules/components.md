@@ -83,6 +83,16 @@ singletons, so each call site gets its own state. Check this list before writing
   (`applyLanguagePreference` in `i18n.js`). Do not set `i18n.locale` directly.
 - Vuetify's own strings follow the same language; non-English Vuetify locales are a lazy chunk
   loaded in `plugins/vuetify.js`.
+- Right-to-left languages set `<html dir="rtl">` (from `Intl.Locale` text info, with a static
+  fallback list in `i18n.js`). Vuetify mirrors its components, but physical spacing classes
+  (`ml-*`/`mr-*`/`pl-*`/`pr-*`) and `left`/`right` CSS do not flip: prefer the logical
+  `ms-*`/`me-*`/`ps-*`/`pe-*` classes in new code.
+- Plurals: `"one | other"` (and `"zero | one | other"`) work for every language. Languages with
+  more than three CLDR plural categories (Arabic, Russian, Polish, …) write one form per category
+  in CLDR order, `zero | one | two | few | many | other`, resolved with `Intl.PluralRules`.
+- `node scripts/translateApiFields.mjs <lang>` generates a locale's API field labels from
+  `src/locales/<lang>/_api-field-names.json` (word order, connector and index format are
+  configurable there; see the script header).
 - Use `$t()` function in templates and `t()` in script
 - API field translations can be generated with `node scripts/updateApiFields.js`
 - `npm run i18n:report` reports translation coverage of each locale against `en`

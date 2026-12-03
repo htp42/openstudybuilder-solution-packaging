@@ -10,6 +10,19 @@
  * composition rules, both read from src/locales/<lang>/_api-field-names.json:
  *   { "format": { ... }, "names": { "<field_name>": "<label>" } }
  *
+ * "format" keys:
+ *   of / ofElided / elideBefore  connector between labels ("de" / "d'" before
+ *                                 the listed initial letters); or
+ *   joiner                       literal text between labels, used instead of
+ *                                 " <of> " when set (e.g. "の" for Japanese)
+ *   reverseOrder                 put the containing field first, for languages
+ *                                 that say "Actions' Name" rather than "Name of
+ *                                 Actions" (Japanese: アクションの名前)
+ *   lowercaseFollowing           lowercase the first letter of later labels
+ *   index / indexSeparator       how an array position is shown ("n°{i}",
+ *                                 "#{i}") and what precedes it (default " ")
+ *   parameter / locations        label of query/path parameters
+ *
  *   node scripts/translateApiFields.mjs fr
  *
  * Keys using a field name missing from "names" are left out (they fall back
@@ -69,15 +82,19 @@ function buildLabel(parts) {
       label = label[0].toLowerCase() + label.slice(1)
     }
     if (i > 0 && isIndex(reversed[i - 1])) {
-      label += ' ' + format.index.replace('{i}', `{${reversed[i - 1]}}`)
+      label +=
+        (format.indexSeparator ?? ' ') +
+        format.index.replace('{i}', `{${reversed[i - 1]}}`)
     }
     pieces.push(label)
   }
-  return pieces.reduce((acc, label) =>
-    elides(label) && format.ofElided
+  if (format.reverseOrder) pieces.reverse()
+  return pieces.reduce((acc, label) => {
+    if (format.joiner !== undefined) return `${acc}${format.joiner}${label}`
+    return elides(label) && format.ofElided
       ? `${acc} ${format.ofElided}${label}`
       : `${acc} ${format.of} ${label}`
-  )
+  })
 }
 
 const fields = {}
