@@ -101,6 +101,19 @@ class Settings(BaseSettings):
     def allow_headers(self) -> list[str]:
         return self.ENV_ALLOW_HEADERS.split(",")
 
+    # UI languages users may pick in their preferences (comma-separated codes).
+    # The frontend must ship a locale for each; missing keys fall back to English.
+    ENV_SUPPORTED_LANGUAGES: str = Field(default="en", alias="SUPPORTED_LANGUAGES")
+
+    @property
+    def supported_languages(self) -> list[str]:
+        languages = [
+            language.strip()
+            for language in self.ENV_SUPPORTED_LANGUAGES.split(",")
+            if language.strip()
+        ]
+        return languages or ["en"]
+
     ENV_STUDIES_STUDY_NUMBER_REGEX: Json = Field(
         default=DEFAULT_STUDIES_STUDY_NUMBER_REGEX,
         alias="STUDIES_STUDY_NUMBER_REGEX",

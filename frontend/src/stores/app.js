@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { inject } from 'vue'
 
-import { i18n } from '@/plugins/i18n'
+import { i18n, applyLanguagePreference } from '@/plugins/i18n'
 import {
   DEFAULT_THEME,
   THEME_NAMES,
@@ -767,7 +767,9 @@ export const useAppStore = defineStore('app', {
       if (section) {
         this.breadcrumbs = [
           {
-            title: section,
+            title: i18n.te(`_sections.${section}`)
+              ? i18n.t(`_sections.${section}`)
+              : section,
             to: { name: section },
             exact: true,
           },
@@ -913,8 +915,14 @@ export const useAppStore = defineStore('app', {
           ? true
           : preferences.sidebar_visible
       this.sidebarAutoMinimize = preferences.sidebar_auto_minimize || false
-      if (preferences.language) {
-        i18n.locale.value = preferences.language
+      if (
+        preferences.language &&
+        applyLanguagePreference(preferences.language)
+      ) {
+        // Page is reloading in the new language; drop breadcrumbs stored in
+        // the old one so the router rebuilds them from the URL.
+        this.resetBreadcrumbs()
+        return
       }
       this.applyThemePreference(preferences.theme || DEFAULT_THEME)
     },

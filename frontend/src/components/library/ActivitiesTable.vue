@@ -1085,7 +1085,7 @@ const isStatusLoading = ref(false)
 const onlyArchivedLibrary = ref(false)
 
 const statusTabs = [
-  { value: 'all', label: 'All' },
+  { value: 'all', label: t('_global.all') },
   { value: 'final', label: 'Final' },
   { value: 'retired', label: 'Retired' },
   { value: 'draft', label: 'Draft' },

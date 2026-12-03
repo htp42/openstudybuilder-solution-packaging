@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from neomodel import BooleanProperty, IntegerProperty, StringProperty
 
+from common.config import settings
+
 
 @dataclass(frozen=True)
 class PreferenceDefinition:
@@ -24,8 +26,8 @@ PREFERENCE_DEFINITIONS: tuple[PreferenceDefinition, ...] = (
         preference_type="enum",
         label="Language",
         description="Preferred language for the application",
-        default="en",
-        allowed_values=["en"],
+        default=settings.supported_languages[0],
+        allowed_values=settings.supported_languages,
     ),
     PreferenceDefinition(
         key="theme",

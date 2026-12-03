@@ -112,6 +112,7 @@ Bolt port differs by setup: 7687 for Neo4j Desktop, 5078 for the repo's Docker c
 
 Additional variables introduced during the staging/MDR merge:
 - `STANDARDS_IMPORT_ENABLED` (default `true`) — gates the standards-import routers on the main app under `/standards-import`. Set `false` to run the main app without them (e.g. when standards-import is deployed separately).
+- `SUPPORTED_LANGUAGES` (api, default `en`) — comma-separated UI languages users can pick in their preferences; the first is the default. Each needs a `frontend/src/locales/<code>/` folder, otherwise the frontend ignores it.
 - `NEO4J_MDR_ROLE_USER` / `NEO4J_MDR_ROLE_PASSWORD` / `NEO4J_STAGING_ROLE_USER` / `NEO4J_STAGING_ROLE_PASSWORD` — provision least-privileged Neo4j users for the two halves of the database (Enterprise only; skipped gracefully on Community). See `db/README.md` for details.
 
 Frontend config is **runtime**, not bundled — `frontend/public/config.json`, loaded by `src/main.js`. That is where `API_BASE_URL` / `EXTENSIONS_API_BASE_URL` point the UI at a backend; the `.env.*` files only carry build-mode settings.

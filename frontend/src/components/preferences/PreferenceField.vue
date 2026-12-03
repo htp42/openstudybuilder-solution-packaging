@@ -82,10 +82,20 @@ const themeItems = computed(() => {
   }))
 })
 
+// Show each language in its own name ("English", "Français") rather than its code
+function languageName(code) {
+  try {
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code)
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
+  } catch {
+    return code
+  }
+}
+
 const enumItems = computed(() => {
   return (props.metadata.allowed_values || []).map((value) => ({
     value,
-    title: value,
+    title: props.preferenceKey === 'language' ? languageName(value) : value,
   }))
 })
 

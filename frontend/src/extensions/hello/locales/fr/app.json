@@ -1,0 +1,11 @@
+{
+  "HelloExtension": {
+    "menu_label": "Extension Hello",
+    "title": "Titre de l'extension Hello",
+    "description": "Description de ce que fait cette extension",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "success_message": "Opération effectuée avec succès",
+    "error_message": "Une erreur s'est produite"
+  }
+}

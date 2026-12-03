@@ -193,6 +193,11 @@
         "comments": "Comments",
         "start_typing": "Start typing..."
     },
+    "_sections": {
+        "Studies": "Studies",
+        "Library": "Library",
+        "Administration": "Administration"
+    },
     "_errors": {
         "general": "Something went wrong. Please try again later.",
         "exclusive_select": "Field and Null Flavor can't be selected at the same time.",

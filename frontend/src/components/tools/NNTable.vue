@@ -371,7 +371,7 @@
                     {{ getPaginationStartNumber() }}-{{
                       getPaginationEndNumber()
                     }}
-                    of
+                    {{ $t('Pagination.of') }}
                     {{ getPaginationTotalDisplay() }}
                   </div>
                   <div class="v-data-table-footer__pagination">
