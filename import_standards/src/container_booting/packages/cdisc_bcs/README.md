@@ -256,6 +256,12 @@ with all of it. Its pages:
   `reviewed_at` and `reviewed_by: 'NeoDash'`.
 - **Activities → BCs**: each activity's BC, its instances' specializations,
   and the same two forms for `MAPS_TO_BC`.
+- **Mapping graph**: the mapping of one activity drawn at every level, left
+  (OSB) to right (CDISC). One graph shows activity → BC and every instance →
+  its candidate specializations → BC; click an instance and the other shows
+  its items → the specialization's variables (through item class → variable
+  class, coloured by the check) → the BC's data element concepts. The nodes
+  are APOC virtual nodes built by the query, so nothing is written.
 - **Browse CDISC BCs**: category → BCs → their specializations and data
   element concepts, with what the OSB library already maps to each: the
   library CDISC would give when starting from an empty one.

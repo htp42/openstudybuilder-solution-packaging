@@ -26,7 +26,12 @@
       "neodash_cdisc_category": "Liver Function Tests",
       "neodash_cdisc_category_display": "Liver Function Tests",
       "neodash_cdisc_bc": "C64433",
-      "neodash_cdisc_bc_display": "C64433 | Alanine Aminotransferase Measurement"
+      "neodash_cdisc_bc_display": "C64433 | Alanine Aminotransferase Measurement",
+      "neodash_cdisc_graph_activity": "Glucose",
+      "neodash_cdisc_graph_activity_display": "Glucose → Glucose Measurement",
+      "neodash_cdisc_graph_instance": "",
+      "neodash_cdisc_graph_instance_display": "",
+      "neodash_cdisc_graph_specialization": ""
     },
     "disableRowLimiting": true,
     "theme": "light",
@@ -39,7 +44,7 @@
         {
           "id": "c623c5c3-6d6e-5fec-a5f0-f6b84acfb135",
           "title": "CDISC Biomedical Concepts in the OSB library",
-          "query": "This dashboard shows how the OSB activity library relates to the **CDISC\nBiomedical Concepts** (BCs) and **SDTM Dataset Specializations** published in\n[CDISC COSMoS](https://github.com/cdisc-org/COSMoS). It needs the BC package\nloaded (extended database image), the mapping run and the conformance check\nstored, from **import_standards/**:\n\n- **uv run poe import_cdisc_bcs_into_mdr**\n- **uv run poe map_cdisc_bcs**\n- **uv run poe check_cdisc_bc_conformance --write**\n\n#### What is mapped to what\n\n- An **activity instance** corresponds to a **dataset specialization**: a test\n  in a domain, with its specimen, units and result type (for example *GLUCPL*,\n  glucose in plasma, LB).\n- An **activity** corresponds to a **BC**: the concept, whatever the specimen\n  (for example *Glucose Measurement*).\n\n#### How suggestions are made\n\n- **code**: the instance's test code term is the BC (CDISC uses the NCIt code\n  of the test as BC id). Its specializations are ranked by domain, specimen,\n  units and result type.\n- **embedding**: for the rest, similarity of the instance name to BC and\n  specialization names, plus the same signals. Kept from a score of 0.75.\n\nAn activity takes the BC most of its instances map to, else its nearest BC by\nname. Up to three suggestions are kept per instance.\n",
+          "query": "This dashboard shows how the OSB activity library relates to the **CDISC\nBiomedical Concepts** (BCs) and **SDTM Dataset Specializations** published in\n[CDISC COSMoS](https://github.com/cdisc-org/COSMoS). It needs the BC package\nloaded (extended database image), the mapping run and the conformance check\nstored, from **import_standards/**:\n\n- **uv run poe import_cdisc_bcs_into_mdr**\n- **uv run poe map_cdisc_bcs**\n- **uv run poe check_cdisc_bc_conformance --write**\n\n#### What is mapped to what\n\n- An **activity instance** corresponds to a **dataset specialization**: a test\n  in a domain, with its specimen, units and result type (for example *GLUCPL*,\n  glucose in plasma, LB).\n- An **activity** corresponds to a **BC**: the concept, whatever the specimen\n  (for example *Glucose Measurement*).\n\nThe **Mapping graph** page draws both levels for one activity, down to its\nitems and the BC's data elements.\n\n#### How suggestions are made\n\n- **code**: the instance's test code term is the BC (CDISC uses the NCIt code\n  of the test as BC id). Its specializations are ranked by domain, specimen,\n  units and result type.\n- **embedding**: for the rest, similarity of the instance name to BC and\n  specialization names, plus the same signals. Kept from a score of 0.75.\n\nAn activity takes the BC most of its instances map to, else its nearest BC by\nname. Up to three suggestions are kept per instance.\n",
           "x": 0,
           "y": 0,
           "width": 12,
@@ -869,6 +874,162 @@
             "hasResetButton": false,
             "description": "Creates (or confirms) a mapping from the selected activity to the chosen BC."
           },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Mapping graph",
+      "reports": [
+        {
+          "id": "ff8097dc-b7e8-536e-8ca3-4c2e353397c0",
+          "title": "Activity",
+          "query": "MATCH (ar:ActivityRoot)-[:LATEST]->(av:ActivityValue)\nWHERE toLower(av.name) CONTAINS toLower($input)\nOPTIONAL MATCH (ar)-[m:MAPS_TO_BC]->(b:BC)\nWHERE m.status IN ['confirmed', 'suggested']\nWITH av, head(collect(b.short_name)) AS bc\nRETURN av.name AS value, av.name + coalesce(' → ' + bc, '') AS display\nORDER BY bc IS NULL, value LIMIT 50\n",
+          "x": 0,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "Activity",
+            "parameterName": "neodash_cdisc_graph_activity",
+            "helperText": "Name; mapped activities first",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "28874d5d-0781-5321-a7d1-6b3807d26b4e",
+          "title": "Activity instance",
+          "query": "MATCH (:ActivityRoot)-[:LATEST]->(av:ActivityValue {name: $neodash_cdisc_graph_activity})\n      -[:HAS_GROUPING]->(:ActivityGrouping)<-[:HAS_ACTIVITY]-(:ActivityInstanceGroupingValue)\n      <-[:LATEST]-(:ActivityInstanceGroupingRoot)<-[:HAS_GROUPING_ROOT]-(ir:ActivityInstanceRoot)\n      -[:LATEST]->(iv:ActivityInstanceValue)\nWITH DISTINCT ir, iv\nWHERE toLower(iv.topic_code) CONTAINS toLower($input) OR toLower(iv.name) CONTAINS toLower($input)\nRETURN ir.uid AS value, iv.topic_code + ' | ' + iv.name AS display\nORDER BY display LIMIT 50\n",
+          "x": 6,
+          "y": 0,
+          "width": 6,
+          "height": 2,
+          "type": "select",
+          "selection": {},
+          "settings": {
+            "type": "Custom Query",
+            "entityType": "Activity instance",
+            "parameterName": "neodash_cdisc_graph_instance",
+            "helperText": "Of the activity; or click one in the graph",
+            "suggestionLimit": 50,
+            "overridePropertyDisplayName": true,
+            "refreshButtonEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "f28ff341-d230-53eb-894d-a23adae39079",
+          "title": "How to read it",
+          "query": "Both graphs read left to right, from the **OSB library** (blue) to **CDISC**\n(purple). Pick an activity, then **click an instance** on the left graph: the\nright graph shows its items against the variables of its specialization (the\nconfirmed one, else the best suggestion). Hover a node or a relationship for\nits properties, drag nodes to untangle them; the **fit** button at the bottom\nright of a graph zooms it to its frame. The legend is below.\n",
+          "x": 12,
+          "y": 0,
+          "width": 12,
+          "height": 2,
+          "type": "text",
+          "selection": {},
+          "settings": {},
+          "schema": []
+        },
+        {
+          "id": "b09155dc-93d5-5b0d-9cc1-0dfdfdde48c0",
+          "title": "Activity → BC, instances → specializations",
+          "query": "MATCH (ar:ActivityRoot)-[:LATEST]->(av:ActivityValue {name: $neodash_cdisc_graph_activity})\nCALL (av) {\n  MATCH (av)-[:HAS_GROUPING]->(:ActivityGrouping)<-[:HAS_ACTIVITY]-(:ActivityInstanceGroupingValue)\n        <-[:LATEST]-(:ActivityInstanceGroupingRoot)<-[:HAS_GROUPING_ROOT]-(ir:ActivityInstanceRoot)\n        -[:LATEST]->(iv:ActivityInstanceValue)\n  WITH DISTINCT ir, iv\n  OPTIONAL MATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(:DatasetSpecialization)\n  WHERE m.status IN ['confirmed', 'suggested']\n  WITH ir, iv, count(m) AS mapped\n  ORDER BY CASE WHEN ir.uid = $neodash_cdisc_graph_instance THEN 0 ELSE 1 END,\n           CASE WHEN mapped > 0 THEN 0 ELSE 1 END, iv.topic_code\n  RETURN collect({ir: ir, iv: iv}) AS instances\n}\n\nWITH ar, av, instances, instances[0].ir AS selected\n// Every candidate of every instance, flagged when it is the one that counts.\nCALL (instances) {\n  UNWIND instances AS x\n  MATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)-[:SPECIALIZES]->(b:BC)\n  WHERE ir = x.ir\n  WITH ir, collect({m: m, s: s, b: b}) AS ms\n  WITH ir, ms, any(y IN ms WHERE y.m.status = 'confirmed') AS has_confirmed\n  UNWIND ms AS y\n  RETURN collect({ir: ir, m: y.m, s: y.s, b: y.b,\n                  chosen: CASE WHEN has_confirmed THEN y.m.status = 'confirmed'\n                               ELSE y.m.status = 'suggested' AND y.m.rank = 1 END}) AS candidates\n}\nCALL (ar) {\n  OPTIONAL MATCH (ar)-[m:MAPS_TO_BC]->(b:BC)\n  RETURN [x IN collect({m: m, b: b}) WHERE x.m IS NOT NULL] AS bc_maps\n}\nCALL apoc.create.vNode(['Activity'], {name: av.name, uid: ar.uid, color: '#3949ab', size: 4})\n  YIELD node AS a\nCALL (instances, candidates, selected) {\n  UNWIND instances AS x\n  WITH x, head([c IN candidates WHERE c.ir = x.ir AND c.chosen]) AS chosen\n  CALL apoc.create.vNode(['ActivityInstance'], {\n    name: x.iv.topic_code, instance: x.iv.name, uid: x.ir.uid,\n    specialization: coalesce(chosen.s.uid, ''),\n    selected: x.ir = selected, color: '#7986cb',\n    size: CASE WHEN x.ir = selected THEN 4 ELSE 1.5 END}) YIELD node\n  RETURN { p IN collect([x.ir.uid, node]) | p[0]: p[1] } AS vi\n}\nCALL (candidates) {\n  UNWIND candidates AS c\n  WITH DISTINCT c.s AS s\n  CALL apoc.create.vNode(['DatasetSpecialization'], {\n    name: s.uid, short_name: s.short_name, domain: s.domain,\n    color: '#ba68c8', size: 1.5}) YIELD node\n  RETURN { p IN collect([s.uid, node]) | p[0]: p[1] } AS vs\n}\nCALL (candidates, bc_maps) {\n  UNWIND [c IN candidates | c.b] + [x IN bc_maps | x.b] AS b\n  WITH DISTINCT b\n  CALL apoc.create.vNode(['BC'], {\n    name: b.short_name, uid: b.uid, color: '#8e24aa', size: 4}) YIELD node\n  RETURN { p IN collect([b.uid, node]) | p[0]: p[1] } AS vb\n}\nCALL (a, instances, vi) {\n  UNWIND instances AS x\n  CALL apoc.create.vRelationship(a, 'HAS_INSTANCE', {}, vi[x.ir.uid]) YIELD rel\n  RETURN collect(rel) AS has_instance\n}\nCALL (candidates, vi, vs) {\n  UNWIND candidates AS c\n  CALL apoc.create.vRelationship(vi[c.ir.uid], 'MAPS_TO_DATASET_SPECIALIZATION', {\n    status: c.m.status, method: c.m.method, rank: c.m.rank, score: round(c.m.score, 3),\n    counts: c.chosen, color: {`confirmed`: '#43a047', `suggested`: '#fb8c00', `rejected`: '#e53935'}[c.m.status],\n    width: CASE WHEN c.chosen THEN 3 ELSE 1 END}, vs[c.s.uid]) YIELD rel\n  RETURN collect(rel) AS maps_to_specialization\n}\nCALL (candidates, vs, vb) {\n  UNWIND candidates AS c\n  WITH DISTINCT c.s AS s, c.b AS b\n  CALL apoc.create.vRelationship(vs[s.uid], 'SPECIALIZES', {}, vb[b.uid]) YIELD rel\n  RETURN collect(rel) AS specializes\n}\nCALL (a, bc_maps, vb) {\n  UNWIND bc_maps AS x\n  CALL apoc.create.vRelationship(a, 'MAPS_TO_BC', {\n    status: x.m.status, method: x.m.method, score: round(x.m.score, 3),\n    color: {`confirmed`: '#43a047', `suggested`: '#fb8c00', `rejected`: '#e53935'}[x.m.status], width: 3}, vb[x.b.uid]) YIELD rel\n  RETURN collect(rel) AS maps_to_bc\n}\n// Every node is returned: NeoDash drops relationships whose ends it was not given.\nRETURN a, [k IN keys(vi) | vi[k]] AS instances, [k IN keys(vs) | vs[k]] AS specializations,\n       [k IN keys(vb) | vb[k]] AS bcs, has_instance, maps_to_specialization, specializes, maps_to_bc\n",
+          "x": 0,
+          "y": 2,
+          "width": 10,
+          "height": 8,
+          "type": "graph",
+          "selection": {
+            "Activity": "name",
+            "ActivityInstance": "name",
+            "DatasetSpecialization": "name",
+            "BC": "name"
+          },
+          "settings": {
+            "refreshButtonEnabled": true,
+            "description": "The selected activity, its instances, every specialization suggested for them and the BCs. Thick: the mapping that counts. Click an instance to show it on the right.",
+            "layout": "tree-left-right",
+            "graphDepthSep": 60,
+            "nodeLabelFontSize": 3.5,
+            "relLabelFontSize": 2,
+            "relLabelColor": "#c0c0c0",
+            "showPropertiesOnHover": true,
+            "enableExploration": false,
+            "hideSelections": true,
+            "actionsRules": [
+              {
+                "condition": "onNodeClick",
+                "field": "ActivityInstance",
+                "value": "uid",
+                "customization": "set variable",
+                "customizationValue": "cdisc_graph_instance"
+              },
+              {
+                "condition": "onNodeClick",
+                "field": "ActivityInstance",
+                "value": "specialization",
+                "customization": "set variable",
+                "customizationValue": "cdisc_graph_specialization"
+              },
+              {
+                "condition": "onNodeClick",
+                "field": "ActivityInstance",
+                "value": "name",
+                "customization": "set variable",
+                "customizationValue": "cdisc_graph_instance_display"
+              }
+            ]
+          },
+          "schema": []
+        },
+        {
+          "id": "318b11b9-cc56-5fa0-af2a-79ecb63edd8e",
+          "title": "Instance items → specialization variables → data element concepts",
+          "query": "MATCH (ar:ActivityRoot)-[:LATEST]->(av:ActivityValue {name: $neodash_cdisc_graph_activity})\nCALL (av) {\n  MATCH (av)-[:HAS_GROUPING]->(:ActivityGrouping)<-[:HAS_ACTIVITY]-(:ActivityInstanceGroupingValue)\n        <-[:LATEST]-(:ActivityInstanceGroupingRoot)<-[:HAS_GROUPING_ROOT]-(ir:ActivityInstanceRoot)\n        -[:LATEST]->(iv:ActivityInstanceValue)\n  WITH DISTINCT ir, iv\n  OPTIONAL MATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(:DatasetSpecialization)\n  WHERE m.status IN ['confirmed', 'suggested']\n  WITH ir, iv, count(m) AS mapped\n  ORDER BY CASE WHEN ir.uid = $neodash_cdisc_graph_instance THEN 0 ELSE 1 END,\n           CASE WHEN mapped > 0 THEN 0 ELSE 1 END, iv.topic_code\n  RETURN collect({ir: ir, iv: iv}) AS instances\n}\n\nWITH head(instances) AS x\nWITH x.ir AS ir, x.iv AS iv\nWHERE ir IS NOT NULL\n// The specialization shown: the one clicked, else the confirmed one, else the best suggestion.\nOPTIONAL CALL (ir) {\n  MATCH (ir)-[m:MAPS_TO_DATASET_SPECIALIZATION]->(s:DatasetSpecialization)-[:SPECIALIZES]->(b:BC)\n  RETURN m, s, b\n  ORDER BY CASE WHEN s.uid = $neodash_cdisc_graph_specialization THEN 0\n                WHEN m.status = 'confirmed' THEN 1\n                WHEN m.status = 'suggested' THEN 2 ELSE 3 END, m.rank\n  LIMIT 1\n}\nCALL (iv) {\n  MATCH (iv)-[:CONTAINS_ACTIVITY_ITEM]->(ai:ActivityItem)\n        <-[:HAS_ACTIVITY_ITEM]-(aicr:ActivityItemClassRoot)-[:LATEST]->(aic)\n  OPTIONAL MATCH (aicr)-[:MAPS_VARIABLE_CLASS]->(vc:VariableClass)\n  WITH ai, aic, collect(DISTINCT vc.uid) AS variable_classes\n  OPTIONAL MATCH (ai)-[:HAS_CT_TERM]->(ctx:CTTermContext)-[:HAS_SELECTED_TERM]->(t:CTTermRoot)\n  OPTIONAL MATCH (ctx)-[:HAS_SELECTED_CODELIST]->(:CTCodelistRoot)-[:HAS_TERM]->\n        (ct:CTCodelistTerm)-[:HAS_TERM_ROOT]->(t)\n  WITH ai, aic, variable_classes, collect(DISTINCT coalesce(ct.submission_value, t.uid)) AS values\n  OPTIONAL MATCH (ai)-[:HAS_UNIT_DEFINITION]->(:UnitDefinitionRoot)-[:LATEST]->(uv:UnitDefinitionValue)\n  WITH ai, aic, variable_classes, values, collect(DISTINCT uv.name) AS units\n  WITH ai, aic, variable_classes, values + units AS values\n  RETURN collect({ai: ai, item_class: aic.name, variable_classes: variable_classes,\n                  value: reduce(acc = '', v IN values | acc + CASE acc WHEN '' THEN '' ELSE ', ' END + v)})\n         AS items\n}\nCALL (s, m) {\n  OPTIONAL MATCH (s)-[h:HAS_VARIABLE]->(v:DatasetSpecializationVariable)\n  OPTIONAL MATCH (v)-[:IS_VARIABLE_CLASS]->(vc:VariableClass)\n  OPTIONAL MATCH (v)-[:REALIZES]->(d:BCDataElementConcept)\n  WITH h, v, vc, d, coalesce(m.conformance_variables, []) AS checked\n  // Timing and derived variables are left out, as in the check.\n  WHERE v IS NOT NULL AND v.role <> 'Timing' AND coalesce(v.origin_type, '') <> 'Derived'\n  WITH h, v, vc, d, checked, [i IN range(0, size(checked) - 1) WHERE checked[i] = v.sdtm_variable] AS at\n  RETURN collect({v: v, order: h.order, variable_class: vc.uid, dec: d,\n                  status: CASE WHEN m.conformance_variables IS NULL THEN 'not checked'\n                               WHEN size(at) > 0 THEN m.conformance_statuses[at[0]]\n                               ELSE 'optional' END,\n                  expected: CASE WHEN size(at) > 0 THEN m.conformance_expected[at[0]] END,\n                  actual: CASE WHEN size(at) > 0 THEN m.conformance_actual[at[0]] END}) AS variables\n}\nCALL (b) {\n  OPTIONAL MATCH (b)-[:HAS_DATA_ELEMENT]->(d:BCDataElementConcept)\n  RETURN collect(d) AS bc_decs\n}\nWITH ir, iv, m, s, b, items, variables, bc_decs,\n     [i IN range(0, size(coalesce(m.conformance_variables, [])) - 1)\n      WHERE m.conformance_statuses[i] = 'extra' | m.conformance_variables[i]] AS extra\nCALL apoc.create.vNode(['ActivityInstance'], {\n  name: iv.topic_code, instance: iv.name, uid: ir.uid, color: '#7986cb', size: 4})\n  YIELD node AS vi\nCALL (items, extra) {\n  UNWIND items AS it\n  CALL apoc.create.vNode(['ActivityItem'], {\n    name: it.item_class + CASE it.value WHEN '' THEN '' ELSE ' = ' + it.value END,\n    item_class: it.item_class, value: it.value,\n    variable_classes: it.variable_classes,\n    status: CASE WHEN it.item_class IN extra THEN 'extra'\n                 WHEN size(it.variable_classes) = 0 THEN 'no SDTM variable' ELSE '' END,\n    color: CASE WHEN it.item_class IN extra OR size(it.variable_classes) = 0\n                THEN '#bdbdbd' ELSE '#c5cae9' END,\n    size: 1}) YIELD node\n  RETURN collect({it: it, node: node}) AS vitems\n}\nCALL (vi, vitems) {\n  UNWIND vitems AS x\n  CALL apoc.create.vRelationship(vi, 'CONTAINS_ACTIVITY_ITEM', {}, x.node) YIELD rel\n  RETURN collect(rel) AS contains\n}\n// The CDISC side, when the instance is mapped at all.\nOPTIONAL CALL (s, b, m, vi) {\n  WITH s, b, m, vi WHERE s IS NOT NULL\n  CALL apoc.create.vNode(['DatasetSpecialization'], {\n    name: s.uid, short_name: s.short_name, domain: s.domain,\n    color: '#ba68c8', size: 2.5}) YIELD node AS vs\n  CALL apoc.create.vNode(['BC'], {\n    name: b.short_name, uid: b.uid, color: '#8e24aa', size: 2.5}) YIELD node AS vb\n  CALL apoc.create.vRelationship(vi, 'MAPS_TO_DATASET_SPECIALIZATION', {\n    status: m.status, method: m.method, rank: m.rank, score: round(m.score, 3),\n    issues: m.conformance_issues, color: {`confirmed`: '#43a047', `suggested`: '#fb8c00', `rejected`: '#e53935'}[m.status], width: 3}, vs)\n    YIELD rel AS maps_to\n  CALL apoc.create.vRelationship(vs, 'SPECIALIZES', {}, vb) YIELD rel AS specializes\n  RETURN vs, vb, [maps_to, specializes] AS spec_rels\n}\nCALL (variables, bc_decs) {\n  UNWIND [x IN variables WHERE x.dec IS NOT NULL | x.dec] + bc_decs AS d\n  WITH DISTINCT d\n  CALL apoc.create.vNode(['BCDataElementConcept'], {\n    name: d.dec_label, uid: d.uid, color: '#e1bee7', size: 1}) YIELD node\n  RETURN { p IN collect([d.uid, node]) | p[0]: p[1] } AS vd\n}\nCALL (vb, bc_decs, vd) {\n  UNWIND CASE WHEN vb IS NULL THEN [] ELSE bc_decs END AS d\n  CALL apoc.create.vRelationship(vb, 'HAS_DATA_ELEMENT', {}, vd[d.uid]) YIELD rel\n  RETURN collect(rel) AS has_dec\n}\nCALL (variables, vs, vd, vitems) {\n  UNWIND CASE WHEN vs IS NULL THEN [] ELSE variables END AS x\n  CALL apoc.create.vNode(['DatasetSpecializationVariable'], {\n    name: x.v.sdtm_variable, variable_class: x.variable_class, role: x.v.role,\n    mandatory: x.v.mandatory_variable, origin: x.v.origin_type, check: x.status,\n    cdisc_expects: x.expected, osb_has: x.actual,\n    color: {`conforms`: '#4caf50', `not_set`: '#64b5f6', `sponsor_value`: '#1e88e5', `extra`: '#bdbdbd', `differs`: '#e53935', `missing`: '#fb8c00', `not_modelled`: '#fdd835', `not checked`: '#eeeeee', `optional`: '#eeeeee'}[x.status], size: 1}) YIELD node AS vv\n  CALL apoc.create.vRelationship(vs, 'HAS_VARIABLE', {order: x.order}, vv) YIELD rel AS has_variable\n  CALL (x, vv, vd) {\n    UNWIND CASE WHEN x.dec IS NULL THEN [] ELSE [x.dec] END AS d\n    CALL apoc.create.vRelationship(vv, 'REALIZES', {}, vd[d.uid]) YIELD rel\n    RETURN collect(rel) AS realizes\n  }\n  // An item reaches a variable through its class: item class -> variable class <- variable.\n  CALL (x, vv, vitems) {\n    UNWIND [y IN vitems WHERE x.variable_class IN y.it.variable_classes] AS y\n    CALL apoc.create.vRelationship(y.node, x.variable_class, {\n      check: x.status, cdisc_expects: x.expected, osb_has: x.actual,\n      color: {`conforms`: '#4caf50', `not_set`: '#64b5f6', `sponsor_value`: '#1e88e5', `extra`: '#bdbdbd', `differs`: '#e53935', `missing`: '#fb8c00', `not_modelled`: '#fdd835', `not checked`: '#eeeeee', `optional`: '#eeeeee'}[x.status], width: 2}, vv) YIELD rel\n    RETURN collect(rel) AS carries\n  }\n  RETURN collect(vv) AS variable_nodes,\n         collect(has_variable) + reduce(acc = [], r IN collect(realizes + carries) | acc + r) AS variable_rels\n}\n// Every node is returned: NeoDash drops relationships whose ends it was not given.\nRETURN vi, [x IN vitems | x.node] AS items, vs, vb, [k IN keys(vd) | vd[k]] AS decs,\n       variable_nodes, contains, spec_rels, has_dec, variable_rels\n",
+          "x": 10,
+          "y": 2,
+          "width": 14,
+          "height": 8,
+          "type": "graph",
+          "selection": {
+            "ActivityInstance": "name",
+            "ActivityItem": "name",
+            "DatasetSpecialization": "name",
+            "DatasetSpecializationVariable": "name",
+            "BC": "name",
+            "BCDataElementConcept": "name"
+          },
+          "settings": {
+            "refreshButtonEnabled": true,
+            "description": "The selected instance (else the activity's first mapped one): its items, the specialization it maps to, that specialization's variables coloured by the conformance check (timing and derived ones left out), and the data element concepts of the BC they realize.",
+            "layout": "tree-left-right",
+            "graphDepthSep": 60,
+            "nodeLabelFontSize": 3.5,
+            "relLabelFontSize": 2,
+            "relLabelColor": "#c0c0c0",
+            "showPropertiesOnHover": true,
+            "enableExploration": false,
+            "hideSelections": true
+          },
+          "schema": []
+        },
+        {
+          "id": "aff9668c-775e-5695-803d-a156e385a894",
+          "title": "Legend",
+          "query": "| Level | OSB library | link | CDISC |\n|---|---|---|---|\n| concept | **Activity** | **MAPS_TO_BC** (stored) | **BC** |\n| test in a domain | **ActivityInstance** | **MAPS_TO_DATASET_SPECIALIZATION** (stored) | **DatasetSpecialization**, which **SPECIALIZES** its BC |\n| item | **ActivityItem**, shown as *item class = value* | its item class maps the variable class, which names the link (**--TESTCD**, **--ORRESU**...); derived, not stored | **DatasetSpecializationVariable**, which **REALIZES** a **BCDataElementConcept** of the BC |\n\n**Mappings**: green confirmed, orange suggested, red rejected; thick is the one that counts. **HAS_INSTANCE** stands for the activity groupings.\n\n**Variables and their links**, by check status: green conforms, light blue not_set, blue sponsor_value, red differs, orange missing, yellow not_modelled. Light grey: optional and absent, or not checked yet (a mapping made in the dashboard). Timing and derived variables are left out, as in the check. **Grey items**: extra, or no SDTM variable (unit dimension).\n",
+          "x": 0,
+          "y": 10,
+          "width": 24,
+          "height": 3,
+          "type": "text",
+          "selection": {},
+          "settings": {},
           "schema": []
         }
       ]
