@@ -1,0 +1,1 @@
+Project status & notes: Logseq page "OpenStudyBuilder" (~/Documents/logseq/pages/openstudybuilder.md). Use the logseq-sync skill: read it at session start, log progress at the end.
