@@ -1,0 +1,52 @@
+{
+  "format": {
+    "joiner": "の",
+    "reverseOrder": true,
+    "lowercaseFollowing": false,
+    "index": "#{i}",
+    "indexSeparator": "",
+    "parameter": "{location}パラメーター「{name}」#{i}",
+    "locations": {
+      "path": "パス",
+      "query": "クエリ",
+      "header": "ヘッダー",
+      "cookie": "Cookie"
+    }
+  },
+  "names": {
+    "ARM": "ARM",
+    "ARMCD": "ARMCD",
+    "DOMAIN": "DOMAIN",
+    "ELEMENT": "ELEMENT",
+    "EPOCH": "EPOCH",
+    "ETCD": "ETCD",
+    "IECAT": "IECAT",
+    "IESCAT": "IESCAT",
+    "IETEST": "IETEST",
+    "IETESTCD": "IETESTCD",
+    "MIDSTYPE": "MIDSTYPE",
+    "STUDYID": "STUDYID",
+    "TABRANCH": "TABRANCH",
+    "TAETORD": "TAETORD",
+    "TATRANS": "TATRANS",
+    "TEDUR": "TEDUR",
+    "TEENRL": "TEENRL",
+    "TESTRL": "TESTRL",
+    "TIRL": "TIRL",
+    "TIVERS": "TIVERS",
+    "TMDEF": "TMDEF",
+    "TMRPT": "TMRPT",
+    "TSPARM": "TSPARM",
+    "TSPARMCD": "TSPARMCD",
+    "TSVAL": "TSVAL",
+    "TSVALCD": "TSVALCD",
+    "TSVALNF": "TSVALNF",
+    "TSVCDREF": "TSVCDREF",
+    "TSVCDVER": "TSVCDVER",
+    "TVENRL": "TVENRL",
+    "TVSTRL": "TVSTRL",
+    "VISIT": "VISIT",
+    "VISITDY": "VISITDY",
+    "VISITNUM": "VISITNUM"
+  }
+}
