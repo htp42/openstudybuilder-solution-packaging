@@ -187,11 +187,24 @@ partly circular. The misses are siblings: total vs direct bilirubin, HbA1c vs
 the HbA1c/haemoglobin ratio, concentration vs presence in urine. They score
 as high as the right answers, so no threshold removes them: review the top 3.
 
-On the 123 instances without a code match (mostly sponsor adjudication items
-in FA and ZA), a hand review of the rank-1 suggestion gives about 5 of 6 right
-from 0.85, about 7 of 10 between 0.75 and 0.85, about 4 of 13 between 0.65 and
-0.75, and almost none below. Most of those items have no CDISC counterpart, so
-an empty answer is the right one for them.
+Of the 213 instances, 91 have a CDISC test code and 90 of those codes are a
+BC (indirect bilirubin, C64483, has no BC). The code stage maps 88: Height
+(C25347) and Weight (C25208) have no specialization of their own, only their
+children Body Height and Body Weight do, and the code stage does not walk down
+to children. The embedding stage finds both.
+
+So 125 instances go to the embedding stage (mostly sponsor adjudication items
+in FA and ZA). A hand review of their rank-1 suggestion:
+
+| rank-1 score | instances | right |
+|---|---|---|
+| from 0.85 | 6 | 5 (the miss: cause of death → secondary cause, primary at rank 2) |
+| 0.75 to 0.85 | 10 | 7 (misses: indirect bilirubin → urine bilirubin, undetermined death reason → secondary cause; "other symptom" → the generic Symptom) |
+| 0.65 to 0.75 | 18 | 2 (alcohol consumption, MRI); 2 more only reach the generic Symptom |
+| below 0.65 | 91 | about 1 (CT scan, 0.63) |
+
+At the 0.75 threshold that keeps 16 suggestions, 12 of them right. Most of the
+rest have no CDISC counterpart, so an empty answer is the right one for them.
 
 ## Checking instances against their specialization
 
