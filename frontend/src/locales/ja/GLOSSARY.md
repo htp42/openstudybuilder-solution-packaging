@@ -92,8 +92,8 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | Approve / new version | 承認 / 新しいバージョン |
 | Inactivate / reactivate | 無効化 / 再有効化 |
 | Version history / change description | バージョン履歴 / 変更内容の説明 |
-| Subject / participant / healthy volunteer | 被験者 / 参加者 / 健康被験者 |
-| Randomisation / stratification | 無作為化 / 層別 |
+| Subject / participant / healthy volunteer | 被験者 / 参加者 / 健康志願者 (not 健康被験者: keeps it distinct from 被験者) |
+| Randomisation / stratification | 無作為化 / 層別化 (with 化, parallel to 無作為化) |
 | Blinding | 盲検化 |
 | Baseline | ベースライン |
 | Run-in / withdrawal criteria | 導入期の基準 / 中止基準 |
