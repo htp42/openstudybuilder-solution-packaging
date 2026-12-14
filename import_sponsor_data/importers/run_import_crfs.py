@@ -221,6 +221,76 @@ def odm_item_to_item_group(uid, data):
     }
 
 
+def odm_item_patch_body(item, activity_instances):
+    """PATCH body for an ODM item, from its GET representation: the API
+    expects input shapes (datatype_uid, uids of units and terms...), not the
+    objects the GET returns."""
+    external_question = item.get("external_question")
+    if external_question:
+        external_question = {
+            "codelist_uid": external_question.get("codelist_uid")
+            or (external_question.get("codelist") or {}).get("uid"),
+            "term_uid": external_question.get("term_uid")
+            or (external_question.get("term") or {}).get("uid"),
+        }
+    codelist = item.get("codelist")
+    return {
+        "uid": item["uid"],
+        "change_description": "Linked to activity instances by import",
+        "name": item["name"],
+        "oid": item.get("oid"),
+        "datatype_uid": (item.get("datatype") or {}).get("uid"),
+        "prompt": item.get("prompt"),
+        "length": item.get("length"),
+        "significant_digits": item.get("significant_digits"),
+        "sas_field_name": item.get("sas_field_name"),
+        "sds_var_name": item.get("sds_var_name"),
+        "origin": item.get("origin"),
+        "comment": item.get("comment"),
+        "translated_texts": item.get("translated_texts") or [],
+        "aliases": item.get("aliases") or [],
+        "unit_definitions": [
+            {
+                "uid": unit["uid"],
+                "mandatory": unit.get("mandatory", True),
+                "order": unit.get("order"),
+            }
+            for unit in item.get("unit_definitions") or []
+        ],
+        "external_question": external_question or None,
+        "codelist": (
+            {
+                "uid": codelist.get("uid"),
+                "allows_multi_choice": codelist.get("allows_multi_choice", False),
+            }
+            if codelist
+            else None
+        ),
+        "terms": [
+            {
+                "uid": term.get("term_uid") or term.get("uid"),
+                "mandatory": term.get("mandatory", True),
+                "order": term.get("order"),
+                "display_text": term.get("display_text"),
+            }
+            for term in item.get("terms") or []
+        ],
+        "vendor_elements": [
+            {"uid": v["uid"], "value": v.get("value")}
+            for v in item.get("vendor_elements") or []
+        ],
+        "vendor_element_attributes": [
+            {"uid": v["uid"], "value": v.get("value")}
+            for v in item.get("vendor_element_attributes") or []
+        ],
+        "vendor_attributes": [
+            {"uid": v["uid"], "value": v.get("value")}
+            for v in item.get("vendor_attributes") or []
+        ],
+        "activity_instances": activity_instances,
+    }
+
+
 def odm_item_to_activity_instance(item):
     return {
         "path": "/odms/items/",
@@ -788,24 +858,10 @@ class Crfs(BaseImporter):
                     }
                 )
 
-            item["codelist"] = (
-                {
-                    "uid": item["codelist"].get("uid"),
-                    "allows_multi_choice": item["codelist"].get(
-                        "allows_multi_choice", False
-                    ),
-                }
-                if item["codelist"]
-                else None
-            )
-
-            for term in item.get("terms", []):
-                term["uid"] = term["term_uid"]
-
             if activity_instances_to_add:
-                item["activity_instances"] = activity_instances_to_add
-
-                data = odm_item_to_activity_instance(item)
+                data = odm_item_to_activity_instance(
+                    odm_item_patch_body(item, activity_instances_to_add)
+                )
 
                 self.api.patch_to_api(data["body"], data["path"])
 

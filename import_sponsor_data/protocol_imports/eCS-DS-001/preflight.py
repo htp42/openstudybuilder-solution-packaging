@@ -6,7 +6,9 @@
    target is recorded.
 2. Target check (read-only, skipped with --offline): resolves each recorded
    name on the target with the importer's own lookup functions, and reports
-   what is missing and not created by this import.
+   what is missing and not created by this import. The names instances.py
+   and crfs.py use (instance and item classes, codelists, terms, units, the
+   baseline instances CRF items link to) are checked the same way.
 
 Run from import_sponsor_data/ (settings come from import.env; variables
 already set in the environment take precedence):
@@ -45,6 +47,8 @@ sys.path.insert(0, str(HERE.parents[1]))
 sys.path.insert(0, str(HERE))
 
 import build_dataset  # noqa: E402
+import crfs  # noqa: E402
+import instances  # noqa: E402
 
 from importers import run_import_mockdatajson  # noqa: E402
 from importers.run_import_mockdatajson import MockdataJson  # noqa: E402
@@ -427,6 +431,151 @@ def prepared_by_fixups():
     }
 
 
+def check_instances(target):
+    """Resolve the names instances.py uses, as the two activity instance
+    importers will. They log and skip what they cannot resolve."""
+    api = target.api
+    names = lambda path: {
+        x["name"] for x in api.get_all_from_api(path) or []
+    }  # noqa: E731
+    instance_classes = names("/activity-instance-classes")
+    item_classes = names("/activity-item-classes")
+    units = names("/concepts/unit-definitions")
+    codelists = {
+        c["submission_value"]
+        for c in api.get_all_from_api("/ct/codelists/attributes") or []
+    }
+    terms = {
+        (entry["codelist_submission_value"], entry["submission_value"])
+        for term in api.get_all_from_api("/ct/terms") or []
+        for entry in term.get("codelists") or []
+    }
+    prepared = {
+        (codelist, submission_value)
+        for entries in instances.TERMS_TO_CREATE.values()
+        for codelist, submission_value in entries.items()
+    }
+    existing = {
+        i["name"]: i
+        for i in api.get_all_from_api("/concepts/activities/activity-instances") or []
+    }
+
+    rows = []
+
+    def add(found, kind, where, name, prepare=False):
+        status = "OK" if found else ("PREPARE" if prepare else "MISSING")
+        rows.append((status, kind, where, name))
+
+    for instance in instances.INSTANCES:
+        add(
+            instance.instance_class in instance_classes,
+            "instance class",
+            instance.name,
+            instance.instance_class,
+        )
+        current = existing.get(instance.name)
+        if current and current.get("topic_code") != instance.topic_code:
+            rows.append(
+                (
+                    "MISSING",
+                    "instance name",
+                    f"used with {current.get('topic_code')}",
+                    instance.name,
+                )
+            )
+        elif current:
+            rows.append(
+                ("EXISTS", "instance", "patched, groupings replaced", instance.name)
+            )
+        for item in instance.items:
+            add(
+                item.item_class in item_classes,
+                "item class",
+                instance.name,
+                item.item_class,
+            )
+            if item.type == "codelist":
+                add(item.value in codelists, "codelist", instance.name, item.value)
+            elif item.type == "units":
+                for unit in item.value.split("|"):
+                    add(unit in units, "unit", instance.name, unit)
+            elif item.type == "terms":
+                codelist, values = item.value.split(":", 1)
+                for value in values.split("|"):
+                    add(
+                        (codelist, value) in terms,
+                        "term",
+                        codelist,
+                        value,
+                        prepare=(codelist, value) in prepared,
+                    )
+    rows += check_crfs(existing, codelists, terms, units)
+    return list(dict.fromkeys(rows))
+
+
+def check_crfs(existing, codelists, terms, units):
+    """Names the CRF library of crfs.py uses: CDISC codelists and terms
+    (the sponsor ones are created by fixups.py prepare), units, and the
+    baseline activity instances and item classes its items link to."""
+    rows = []
+    own = {i.name: {item.item_class for item in i.items} for i in instances.INSTANCES}
+    prepared = set(crfs.CODELISTS)
+    for form in crfs.FORMS:
+        for group in form.groups:
+            for field in group.fields:
+                where = f"{form.key}.{field.oid}"
+                if field.codelist:
+                    if field.codelist in prepared:
+                        status = "OK" if field.codelist in codelists else "PREPARE"
+                        rows.append((status, "codelist", where, field.codelist))
+                    else:
+                        rows.append(
+                            (
+                                "OK" if field.codelist in codelists else "MISSING",
+                                "codelist",
+                                where,
+                                field.codelist,
+                            )
+                        )
+                        for value in field.terms:
+                            rows.append(
+                                (
+                                    (
+                                        "OK"
+                                        if (field.codelist, value) in terms
+                                        else "MISSING"
+                                    ),
+                                    "term",
+                                    field.codelist,
+                                    value,
+                                )
+                            )
+                for unit in field.units:
+                    rows.append(
+                        ("OK" if unit in units else "MISSING", "unit", where, unit)
+                    )
+                for link in field.links:
+                    if link.instance in own:
+                        continue  # created by this import, checked above
+                    current = existing.get(link.instance)
+                    if current is None:
+                        rows.append(("MISSING", "instance", where, link.instance))
+                        continue
+                    classes = {
+                        (i.get("activity_item_class") or {}).get("name")
+                        for i in current.get("activity_items") or []
+                    }
+                    rows.append(
+                        (
+                            "OK" if link.item_class in classes else "MISSING",
+                            "instance item",
+                            link.instance,
+                            link.item_class,
+                        )
+                    )
+    return rows
+
+
 def check_target(lookups, study_activities, target=None):
     """Resolve every recorded lookup on the target. Returns rows of
     (status, kind, where, name)."""
@@ -510,6 +659,8 @@ def check_target(lookups, study_activities, target=None):
         }
         for group, subgroup in sorted(pairs - have):
             rows.append(("MISSING", "grouping", activity, f"{group} / {subgroup}"))
+
+    rows += check_instances(target)
 
     # The study itself.
     metadata = _load(EXPORT_DIR, "studies.json")[0]["current_metadata"][

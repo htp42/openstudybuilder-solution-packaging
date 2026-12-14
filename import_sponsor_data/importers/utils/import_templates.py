@@ -854,6 +854,7 @@ activity = {
     "definition": "string",
     "abbreviation": "string",
     "library_name": "string",
+    "is_data_collected": False,
     "activity_groupings": [
         {"activity_group_uid": "string", "activity_subgroup_uid": "string"}
     ],
