@@ -9,6 +9,9 @@ loaded with the existing importers (see README.md next to this script):
 
 * exported/  -> input for `importers.run_import_mockdatajson`
 * compounds/ -> input for `importers.run_import_compounds`
+* activity_instances/ -> input for `importers.run_import_activities` and
+  `importers.run_update_activity_instance_activity_items` (see instances.py)
+* crfs/ -> input for `importers.run_import_crfs` (see crfs.py)
 
 Every name in here is matched by name on the target, so it must be spelled
 exactly as the target library spells it. Run preflight.py before importing.
@@ -24,9 +27,14 @@ import shutil
 from pathlib import Path
 from typing import NamedTuple
 
+import crfs
+import instances
+
 HERE = Path(__file__).resolve().parent
 EXPORT_DIR = HERE / "exported"
 COMPOUNDS_DIR = HERE / "compounds"
+INSTANCES_DIR = HERE / "activity_instances"
+CRFS_DIR = HERE / "crfs"
 
 # Exported uid. Only used to name files and link them together; the target
 # assigns its own uids.
@@ -153,7 +161,22 @@ def _visit(
         "contact_mode": contact,
         "is_global_anchor_visit": extra.get("anchor", False),
         "is_soa_milestone": extra.get("milestone", False),
+        # Visit window in days (before, after): see VISIT_WINDOWS.
+        "window": VISIT_WINDOWS.get(key, (0, 0)),
     }
+
+
+# Visit windows in days, (before, after) the nominal day. Not stated in the
+# protocol; usual values for a 21-day-cycle oncology study: screening within the
+# 28 days before Cycle 1 Day 1, cycles within 3 days, follow-up contacts within
+# a week or two.
+VISIT_WINDOWS = {
+    "SCR": (0, 27),
+    **{f"C{n}": (-3, 3) for n in range(2, 10)},
+    "EOT": (0, 7),
+    "SFU": (-7, 7),
+    "SURV": (-14, 14),
+}
 
 
 VISITS = [
@@ -217,6 +240,11 @@ VISITS += [
 ]
 
 CYCLES = [f"C{n}" for n in range(1, LAST_MODELLED_CYCLE + 1)]
+# "Selected cycles" of the protocol, as the eCS demo EDC build schedules them
+# (trimmed to Cycle 9): PK at Cycles 1, 2, 3, 5, 7, 9 and end of treatment,
+# PD at Cycles 1, 3, 5, 7, 9 and end of treatment.
+PK_VISITS = ["C1", "C2", "C3", "C5", "C7", "C9", "EOT"]
+PD_VISITS = ["C1", "C3", "C5", "C7", "C9", "EOT"]
 # Tumour imaging every 6 weeks for 24 weeks = every 2nd 21-day cycle.
 IMAGING = [f"C{n}" for n in range(3, LAST_MODELLED_CYCLE + 1, 2)]
 SCR_CYCLES_EOT = ["SCR", *CYCLES, "EOT"]
@@ -294,6 +322,113 @@ DESIGN_MATRIX = {
         FOLLOW_UP_EPOCH: "Follow-up",
     },
 }
+
+# --------------------------------------------------------------------------
+# Study-level settings the import tooling does not carry; fixups.py sets them
+# (step "extras", also run by "finish").
+# --------------------------------------------------------------------------
+# Stratification factor, recorded in IRT at randomisation (AJCC v7 stages:
+# CDISC CT covers v7, which has no Stage IIIC).
+STRATA = {
+    "source_variable": "Stratum",
+    "description": "Disease stage at study entry (AJCC v7), from IRT at randomisation",
+    "populations": [
+        {
+            "group_id": "STRAT-IIIB",
+            "name": "Stage IIIB",
+            "definition": "Disease stage IIIB at study entry (AJCC v7), as recorded in IRT",
+        },
+        {
+            "group_id": "STRAT-IV",
+            "name": "Stage IV",
+            "definition": "Disease stage IV at study entry (AJCC v7), as recorded in IRT",
+        },
+    ],
+}
+
+# Study fields -> (codelist name, sponsor term name). Age at baseline from the
+# date of birth and the randomisation date (Cycle 1 Day 1); no age grouping.
+AGE_RULES = {
+    "age_at_baseline_rule_code": ("Age at Baseline Rule", "Age at Baseline Rule 2"),
+    "age_group_rule_code": ("Age Group Rule", "No Rule"),
+}
+
+# CT packages the study is pinned to: the latest of each catalogue on the target.
+STANDARD_CATALOGUES = ["SDTM CT", "CDASH CT"]
+
+# Data supplier types the library lacks: sponsor name -> submission value, in
+# the Data Supplier Type codelist (created by fixups.py prepare).
+DATA_SUPPLIER_TYPES = {
+    "IRT System": "IRT SYSTEM",
+    "Imaging Data Exchange Files": "IMAGING DATA EXCHANGE FILES",
+    "Safety Database": "SAFETY DATABASE",
+}
+
+# Version history, for Study Comparison: the study as imported is locked as
+# protocol version 1.0, then unlocked for a small amendment left in draft
+# (fixups.py step "version").
+VERSION_LOCK = {
+    "reason": "Final Protocol",
+    "description": "Protocol version 1.0",
+    "protocol_header": (1, 0),
+}
+AMENDMENT = {
+    "unlock_reason": "Protocol Amendment Updates",
+    "description": "Amendment 1: additional 12-lead ECGs at Cycle 2 and Cycle 4 "
+    "Day 1 for QTc monitoring",
+    # (activity, visit key): SoA cells the amendment adds
+    "schedules": [("12-Lead ECG", "C2"), ("12-Lead ECG", "C4")],
+}
+
+# Library data suppliers (fictional names, created when missing) and the study
+# activity instances each one supplies. Instances not listed come from the EDC.
+DATA_SUPPLIERS = [
+    {
+        "name": "ECS-DS EDC",
+        "description": "Electronic data capture system of the study (site-entered CRF data)",
+        "type": "EDC System",
+        "origin_source": "Investigator",
+        "origin_type": "Collected Value",
+        "instances": "EDC",
+    },
+    {
+        "name": "ECS-DS IRT",
+        "description": "Interactive response technology: randomisation with the stage "
+        "stratum, kit dispensation",
+        "type": "IRT System",
+        "origin_source": "Vendor",
+        "origin_type": "Collected Value",
+        "instances": ["Randomisation Date", "Study Drug Dispensed Amount"],
+    },
+    {
+        "name": "ECS-DS Bioanalytical Laboratory",
+        "description": "Bioanalytical laboratory: Lumavant serum concentrations and "
+        "pharmacodynamic markers",
+        "type": "Lab Data Exchange Files",
+        "origin_source": "Vendor",
+        "origin_type": "Collected Value",
+        "instances": ["Lumavant Concentration, Serum", "PD Blood Sample Collection"],
+    },
+    {
+        "name": "ECS-DS Central Imaging",
+        "description": "Blinded independent central review of tumour imaging; its "
+        "RECIST data are reconciled against the site-entered data",
+        "type": "Imaging Data Exchange Files",
+        "origin_source": "Vendor",
+        "origin_type": "Collected Value",
+        "instances": [],
+    },
+    {
+        "name": "ECS-DS Safety Database",
+        "description": "Sponsor safety database; serious adverse events are reconciled "
+        "against the EDC",
+        "type": "Safety Database",
+        "origin_source": "Clinical Study Sponsor",
+        "origin_type": "Collected Value",
+        "instances": [],
+    },
+]
+
 
 # --------------------------------------------------------------------------
 # Activities and Schedule of Activities (protocol section 7)
@@ -523,7 +658,7 @@ STUDY_ACTIVITIES = [
         "Clinical Outcome Assessments",
         "Quality of Life",
         "EFFICACY",
-        ["SCR", "C1", "EOT"],
+        SCR_CYCLES_EOT,
     ),
     ("Survival Status", "Survival Follow-up", "Survival Status", "EFFICACY", ["SURV"]),
     (
@@ -574,7 +709,8 @@ STUDY_ACTIVITIES = [
         ["SCR", "C1", "EOT"],
     ),
     ("12-Lead ECG", "ECG", "12-Lead ECG", "SAFETY", ["SCR", "C1", "EOT"]),
-    ("ECHO/MUGA", "Cardiac Function", "ECHO/MUGA", "SAFETY", []),  # as indicated only
+    # Baseline and end of treatment, as in the EDC build; otherwise as indicated.
+    ("ECHO/MUGA", "Cardiac Function", "ECHO/MUGA", "SAFETY", ["SCR", "EOT"]),
     ("Adverse Event", "Adverse Event", "Adverse Event", "SAFETY", SCR_TO_SFU),
     (
         "Concomitant Medication",
@@ -602,9 +738,15 @@ STUDY_ACTIVITIES = [
         "Pharmacokinetics",
         "PK Sampling",
         "PHARMACOKINETICS",
-        ["C1"],
+        PK_VISITS,
     ),
-    ("PD Blood Sample", "Pharmacodynamics", "PD Sampling", "PHARMACODYNAMICS", ["C1"]),
+    (
+        "PD Blood Sample",
+        "Pharmacodynamics",
+        "PD Sampling",
+        "PHARMACODYNAMICS",
+        PD_VISITS,
+    ),
     (
         "Lumavant Administration",
         "Administration of IMP",
@@ -1348,8 +1490,8 @@ def build_visits():
                 "time_value": visit["time_value"],
                 "time_unit_name": "days",
                 "visit_window_unit_name": "days",
-                "min_visit_window_value": 0,
-                "max_visit_window_value": 0,
+                "min_visit_window_value": visit["window"][0],
+                "max_visit_window_value": visit["window"][1],
                 "visit_contact_mode": sponsor_name(visit["contact_mode"]),
                 "is_global_anchor_visit": visit["is_global_anchor_visit"],
                 "is_soa_milestone": visit["is_soa_milestone"],
@@ -1435,6 +1577,8 @@ def build_library_activities():
     for name, (sentence_case, definition) in NEW_ACTIVITIES.items():
         item = _named(name, sentence_case)
         item["definition"] = definition
+        # OSB only links activity instances to activities that collect data.
+        item["is_data_collected"] = True
         item["activity_groupings"] = groupings[name]
         activities.append(item)
     return {
@@ -1740,9 +1884,22 @@ def main():
     exported, compounds = build(args.study_number)
     write_dir(EXPORT_DIR, exported)
     write_dir(COMPOUNDS_DIR, compounds)
+    if INSTANCES_DIR.exists():
+        shutil.rmtree(INSTANCES_DIR)
+    instance_files = instances.build_files(STUDY_ACTIVITIES)
+    instances.write_files(INSTANCES_DIR, instance_files)
+    if CRFS_DIR.exists():
+        shutil.rmtree(CRFS_DIR)
+    crf_files = crfs.build_files(
+        STUDY_ACTIVITIES, VISITS, instances.baseline_instance_activities()
+    )
+    crfs.write_files(CRFS_DIR, crf_files)
     print(
         f"Study {PROJECT_NUMBER}-{args.study_number}: wrote {len(exported)} files to "
-        f"{EXPORT_DIR.name}/ and {len(compounds)} files to {COMPOUNDS_DIR.name}/"
+        f"{EXPORT_DIR.name}/, {len(compounds)} files to {COMPOUNDS_DIR.name}/, "
+        f"{len(instances.INSTANCES)} activity instances to {INSTANCES_DIR.name}/ and "
+        f"{len(crfs.FORMS)} CRF forms ({len(crf_files['odm_items.csv'][1])} items) "
+        f"to {CRFS_DIR.name}/"
     )
 
 
