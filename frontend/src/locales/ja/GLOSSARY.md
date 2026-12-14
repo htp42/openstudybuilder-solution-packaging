@@ -11,7 +11,9 @@ maintainers can apply them; the terms themselves are what the UI shows.
   (no いただく / くださいませ), and no politeness the English does not have.
 - **Labels, buttons, menus, column headers: noun form, no です・ます**:
   "Save" → 「保存」, "Manage Studies" → 「試験の管理」, "Add activity" → 「アクティビティを追加」.
-  Instructions in fields and help use 「〜してください」: "Select a study" → 「試験を選択してください」.
+  Placeholders, dialog titles and buttons stay short: "Select a study" → 「試験を選択」.
+  Full-sentence help text and validation messages use 「〜してください」: 「試験を選択してください」.
+  Avoid 「治験」 (OSB is not limited to regulatory trials) except in fixed regulatory names (IND, IDE).
 - **Tone**: same as English — plain, direct, technical.
 - **Punctuation**: full-width 「。」「、」「？」「！」「：」 in Japanese sentences; no full stop on
   labels or buttons. Quotations with 「」 (nested 『』): English 'x' or "x" → 「x」.
@@ -51,7 +53,7 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | Clinical trial | 臨床試験 |
 | Library | ライブラリ |
 | Sponsor | スポンサー (「スポンサーライブラリ」「スポンサー定義」). Not 治験依頼者: OSB is not limited to 治験 |
-| Activity / activity group / subgroup | アクティビティ / アクティビティグループ / サブグループ |
+| Activity / activity group / subgroup | アクティビティ / アクティビティグループ / サブグループ (kept to match the OSB/USDM object model; 実施項目 is the usual clinical term) |
 | Activity instance / instance class | アクティビティインスタンス / インスタンスクラス |
 | Activity item / item class | アクティビティアイテム / アイテムクラス |
 | Item / item group / form / collection (CRF, ODM) | アイテム / アイテムグループ / フォーム / コレクション |
@@ -62,8 +64,8 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | Criteria — inclusion / exclusion | 選択基準 / 除外基準 |
 | Footnote | 脚注 |
 | Visit / unscheduled visit / anchor visit | 来院 / 予定外来院 / 基準来院 |
-| Visit window | 来院許容範囲 |
-| Study day / week | 試験日 / 試験週 |
+| Visit window | 来院許容期間 |
+| Study day / week | Study Day / Study Week (kept in English; 経過日数 / 経過週数 also seen) |
 | Arm / branch / branch arm | 試験群 / ブランチ / ブランチ群 |
 | Epoch | エポック (study epoch: 試験エポック) |
 | Element | エレメント |
@@ -82,14 +84,14 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | Dosage form / route of administration | 剤形 / 投与経路 |
 | Strength | 含量 |
 | Dose frequency | 投与頻度 |
-| Dosing (study compound dosing) | 投与 (治験薬の投与: 試験化合物の投与) |
+| Dosing (study compound dosing) | 投与 (study compound dosing: 試験薬の投与). Avoid 治験薬 |
 | Unit / unit subset | 単位 / 単位サブセット |
-| Protocol / flowchart | 治験実施計画書 when the document is meant (「プロトコル」in compounds: 「プロトコルSoA」) / フローチャート |
-| Schedule of Activities | SoA (spelled out: スケジュール・オブ・アクティビティ) |
+| Protocol / flowchart | プロトコル (also for the document; not 治験実施計画書, as OSB is not limited to 治験) / フローチャート |
+| Schedule of Activities | SoA (never spelled out; 試験スケジュール if a Japanese term is needed) |
 | Supplier / data supplier | サプライヤー / データサプライヤー |
 | Release (study, CT) | リリース |
 | Lock / unlock | ロック / ロック解除 |
-| Approve / new version | 承認 / 新しいバージョン |
+| Approve / new version | 承認 / 新バージョン |
 | Inactivate / reactivate | 無効化 / 再有効化 |
 | Version history / change description | バージョン履歴 / 変更内容の説明 |
 | Subject / participant / healthy volunteer | 被験者 / 参加者 / 健康志願者 (not 健康被験者: keeps it distinct from 被験者) |
@@ -105,7 +107,7 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | Finding / review item (standards import) | 指摘事項 / レビュー項目 |
 | Review / reviewed | レビュー / レビュー済み |
 | Mapping | マッピング |
-| Burden (complexity score) | 負担 |
+| Burden (complexity score) | 負荷 (not 負担, which suggests physical burden) |
 | Stepper | ウィザード |
 | Site (investigational) | 実施医療機関 (short labels: 施設) |
 | Feature flag | 機能フラグ |
@@ -122,9 +124,9 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | English | 日本語 |
 |---|---|
 | Save / Cancel / Close | 保存 / キャンセル / 閉じる |
-| Add / Create / Edit / Delete / Remove | 追加 / 作成 / 編集 / 削除 / 除外 (from a list: 「リストから削除」) |
+| Add / Create / Edit / Delete / Remove | 追加 / 作成 / 編集 / 削除 / 除外 (from a list: 「リストから除外」) |
 | Copy / Clone | コピー / 複製 |
-| View / Show / Hide | 表示 / 表示 / 非表示 |
+| View / Show / Hide | 閲覧 / 表示 / 非表示 (「〜ビュー」for view modes) |
 | Select / Search / Filter / Reset | 選択 / 検索 / フィルター / リセット |
 | Back / Next / Continue / Submit | 戻る / 次へ / 続行 / 送信 |
 | Import / Export / Upload / Download | インポート / エクスポート / アップロード / ダウンロード |
@@ -132,7 +134,7 @@ wins over a literal translation. Katakana where the industry uses it as is.
 | All (filter) | すべて |
 | Loading… | 読み込み中… |
 | No data available | データがありません |
-| Are you sure…? | 〜してもよろしいですか？ |
+| Are you sure…? | 〜しますか？ (「本当に〜しますか？」for critical actions) |
 | … successfully (toasts) | 〜しました (「試験を作成しました」, not 「正常に作成されました」) |
 
 ## API field labels (`api.json`)
