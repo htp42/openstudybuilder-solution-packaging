@@ -346,7 +346,9 @@ class ApiBinding:
                     "Failed to decode json for %s, data: %s", path, response.text
                 )
                 return None
-            if "items" in res and items_only:
+            # Some endpoints return a bare list or a JSON null (e.g. an unset
+            # study source variable), so only look for "items" in a dict.
+            if isinstance(res, dict) and "items" in res and items_only:
                 self.metrics.icrement(path + "--GET", len(res["items"]))
                 return res["items"]
 
