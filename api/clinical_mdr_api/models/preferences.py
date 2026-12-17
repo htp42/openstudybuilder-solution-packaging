@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictBool, field_validator
 from pydantic_core import PydanticCustomError
@@ -39,6 +39,11 @@ class PreferencesFields(PatchInputModel):
     rows_per_page: Annotated[int | None, Field(ge=5, le=100)] = None
     sidebar_visible: Annotated[StrictBool | None, Field()] = None
     sidebar_auto_minimize: Annotated[StrictBool | None, Field()] = None
+    default_search_mode: Annotated[
+        Literal["contains", "word", "fulltext", "semantic"] | None, Field()
+    ] = None
+    semantic_search_max_results: Annotated[int | None, Field(ge=1, le=500)] = None
+    fulltext_search_max_results: Annotated[int | None, Field(ge=1, le=1000)] = None
 
     @field_validator("language")
     @classmethod

@@ -184,8 +184,16 @@ class Settings(BaseSettings):
     # Performance
     slow_query_duration: int = 1
 
-    # Fuzzy / full text search configuration
-    fuzziness_level: float = 0.8
+    # Semantic search (vector embeddings)
+    embedding_model_name: str = "NeuML/pubmedbert-base-embeddings-matryoshka"
+    # Matryoshka model: embeddings are truncated to this size (64, 128, 256, 384, 512 or 768).
+    # Must match the dimensions of the vector index in db/db_schema.py
+    embedding_dimensions: int = 256
+    embedding_enabled: bool = True
+    # Return deterministic fake vectors instead of loading the model, for test
+    # environments where the model's cold start (torch import, download) gets
+    # in the way, such as the integration tests and the schemathesis CI runs.
+    embedding_mock: bool = False
 
     # Tracing & Monitoring
     uvicorn_log_config: str = ""
@@ -319,6 +327,7 @@ class Settings(BaseSettings):
     xml_stylesheet_dir_path: str = "xml_stylesheets/"
 
     sdtm_ct_catalogue_name: str = "SDTM CT"
+    osb_ct_catalogue_name: str = "OSB CT"
     adam_ct_catalogue_name: str = "ADAM CT"
     ddf_ct_catalogue_name: str = "DDF CT"
     archived_library_name: str = "Archived"
@@ -340,6 +349,7 @@ class Settings(BaseSettings):
     study_epoch_subtype_name: str = "Epoch Sub Type"
     study_epoch_epoch_name: str = "Epoch"
     basic_epoch_name: str = "Basic"
+    categoric_findings_class_name: str = "CategoricFindings"
     study_epoch_epoch_uid: str = "C99079"
     study_disease_milestone_type_name: str = "Disease Milestone Type"
 
@@ -375,6 +385,15 @@ class Settings(BaseSettings):
         study_field_soa_show_all_visits_lab_table,
     )
     study_soa_split_uids_field: str = "soa_split_uids"
+    # Protocol SoA layout documents, each stored as JSON in one StudyTextField
+    study_protocol_soa_custom_rows_field: str = "protocol_soa_custom_rows"
+    study_protocol_soa_row_order_field: str = "protocol_soa_row_order"
+    study_protocol_soa_merged_soa_groups_field: str = "protocol_soa_merged_soa_groups"
+    study_protocol_soa_layout_fields: tuple[str, str, str] = (
+        study_protocol_soa_custom_rows_field,
+        study_protocol_soa_row_order_field,
+        study_protocol_soa_merged_soa_groups_field,
+    )
     study_field_manual_visit_mode: str = "manual_visit_mode"
 
     soa_insert_space_after_commas_length: int = 8
@@ -397,6 +416,8 @@ class Settings(BaseSettings):
 
     sponsor_model_prefix: str = "mastermodel"
     sponsor_model_version_number_prefix: str = "NN"
+    # Upper bound for each CSV uploaded to the sponsor model import (bytes).
+    sponsor_model_import_max_file_bytes: int = 10 * 1024 * 1024
 
     # Codelist submission values
     ddf_data_type_cl_submval: str = "DATATYPE"

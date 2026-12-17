@@ -57,7 +57,7 @@ When `STANDARDS_IMPORT_ENABLED=true` (the default), the main app on port 8000 al
 Staging and MDR share one Neo4j database, kept apart by:
 - **`:CDISCStaging` marker label** — every node the staging side creates carries this second label alongside its real label (e.g. `:RawPackage:CDISCStaging`). The drift check in `verifications/` and the sblint rule in `api/sblint/` both enforce this statically. Keep sblint rule `STAGING_LABELS` up to date when creating new staging-level nodes.
 - **Neo4j roles** (`mdr`/`staging`) — provisioned by `db/init_neo4j.py` on Enterprise. The `mdr` role has a DENY on `:CDISCStaging` nodes; the `staging` role is an allowlist of `:CDISCStaging` only. This is defence in depth: the app never relies on the DENY for correctness — it must work on Community too.
-- **import-linter** — `pipenv run lint-imports` in `api/` enforces: `standards_import` must not import `clinical_mdr_api`; `clinical_mdr_api` must not *directly* import `standards_import.repositories/.services/.domain` (`.routers` is the intended public mount point); staging repositories must not use neomodel.
+- **import-linter** — `uv run lint-imports` in `api/` enforces: `standards_import` must not import `clinical_mdr_api`; `clinical_mdr_api` must not *directly* import `standards_import.repositories/.services/.domain` (`.routers` is the intended public mount point); staging repositories must not use neomodel.
 
 The consumer API is internal; the example for external usage is `extensions/consumer_sample/` (see its `README.md`).
 

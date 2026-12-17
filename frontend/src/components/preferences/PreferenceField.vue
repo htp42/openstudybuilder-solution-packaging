@@ -37,6 +37,19 @@
       @update:model-value="(val) => $emit('update:value', val)"
     />
 
+    <!-- Default search mode field -->
+    <v-select
+      v-else-if="preferenceKey === 'default_search_mode'"
+      :model-value="value"
+      :label="metadata.label"
+      :items="searchModeItems"
+      item-title="title"
+      item-value="value"
+      hide-details="auto"
+      data-cy="default-search-mode"
+      @update:model-value="(val) => $emit('update:value', val)"
+    />
+
     <!-- Enum field -->
     <v-select
       v-else-if="metadata.type === 'enum'"
@@ -55,8 +68,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { APP_THEMES, THEME_NAMES } from '@/plugins/vuetify'
+import { useFeatureFlagsStore } from '@/stores/feature-flags'
 
 const { t } = useI18n()
+const featureFlagsStore = useFeatureFlagsStore()
 
 const props = defineProps({
   preferenceKey: {
@@ -81,6 +96,18 @@ const themeItems = computed(() => {
     title: APP_THEMES[name].title,
   }))
 })
+
+// Semantic search is only offered when its feature flag is on, unless it is the current value
+const searchModeItems = computed(() =>
+  (props.metadata.allowed_values || [])
+    .filter(
+      (mode) =>
+        mode !== 'semantic' ||
+        props.value === 'semantic' ||
+        featureFlagsStore.getFeatureFlag('semantic_search')
+    )
+    .map((mode) => ({ value: mode, title: t(`SearchField.mode_${mode}`) }))
+)
 
 // Show each language in its own name ("English", "Français") rather than its code
 function languageName(code) {

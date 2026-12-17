@@ -10,7 +10,8 @@ def french_enabled(monkeypatch):
     monkeypatch.setattr(settings, "ENV_SUPPORTED_LANGUAGES", "en, fr")
 
 
-def test_language_defaults_to_english_only():
+def test_language_defaults_to_english_only(monkeypatch):
+    monkeypatch.setattr(settings, "ENV_SUPPORTED_LANGUAGES", "en")
     assert settings.supported_languages == ["en"]
     assert UserPreferencesPatchInput(language="en").language == "en"
     with pytest.raises(ValidationError) as exc_info:
