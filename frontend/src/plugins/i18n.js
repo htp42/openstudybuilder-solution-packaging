@@ -109,7 +109,8 @@ export function applyLanguagePreference(language) {
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
   } catch {
-    // Storage unavailable: the language still applies until the next reload.
+    // A reload cannot apply a preference that was not persisted.
+    return false
   }
   if (language === instance.global.locale.value) {
     return false

@@ -11,6 +11,7 @@ import generalUtils from '@/utils/generalUtils'
 import preferencesApi from '@/api/preferences'
 import librariesApi from '@/api/libraries'
 import libConstants from '@/constants/libraries'
+import roles from '@/constants/roles'
 import { useStudiesGeneralStore } from './studies-general'
 
 // Dynamically load extension menu items
@@ -46,6 +47,7 @@ let ctLibrariesPromise = null
 export const useAppStore = defineStore('app', {
   state: () => ({
     rowsPerPage: 10,
+    defaultSearchMode: 'fulltext',
     drawer: true,
     sidebarAutoMinimize: false,
     theme: DEFAULT_THEME,
@@ -96,6 +98,7 @@ export const useAppStore = defineStore('app', {
                 title: i18n.t('Sidebar.library.import'),
                 url: { name: 'StandardsImport' },
                 featureFlag: 'standards_import',
+                requiredRole: roles.LIBRARY_IMPORT,
               },
               {
                 title: i18n.t('Sidebar.library.sponsor'),
@@ -859,6 +862,7 @@ export const useAppStore = defineStore('app', {
         console.error('Failed to load preferences:', error)
         // Use hardcoded defaults if API is unavailable
         this.rowsPerPage = 10
+        this.defaultSearchMode = 'fulltext'
         this.drawer = true
         this.sidebarAutoMinimize = false
         this.applyThemePreference(DEFAULT_THEME)
@@ -910,6 +914,7 @@ export const useAppStore = defineStore('app', {
     },
     applyPreferences(preferences) {
       this.rowsPerPage = preferences.rows_per_page || 10
+      this.defaultSearchMode = preferences.default_search_mode || 'fulltext'
       this.drawer =
         preferences.sidebar_visible === undefined
           ? true
