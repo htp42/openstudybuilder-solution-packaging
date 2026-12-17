@@ -190,55 +190,53 @@ class Fixups(MockdataJson):
         }
 
     def ensure_units(self):
-        """Create each unit as a copy of its source unit, or repair an existing
-        one that differs from it (e.g. created in the UI without the
-        template-parameter flag, so templates cannot use it)."""
+        """Create each unit as a copy of its source unit. A unit that already
+        exists keeps its own definition (since 2.13 the sponsor units include
+        `years`, as an age and study time unit that is not convertible); it
+        only gets the template-parameter flag the templates need, e.g. when it
+        was created in the UI without it."""
         print("Units")
         path = "/concepts/unit-definitions"
         for name, source_name in build_dataset.UNITS_TO_CREATE.items():
+            existing = self.find_unit(name)
+            if existing is not None:
+                current = self.unit_body(existing, name)
+                if current["template_parameter"]:
+                    print(f"  ok: unit '{name}' is a template parameter")
+                    continue
+                uid = existing["uid"]
+                # A unit PATCH replaces every field, so the body is complete.
+                body = {
+                    **current,
+                    "template_parameter": True,
+                    "change_description": "Make it a template parameter",
+                }
+
+                def repair(uid=uid, body=body, status=existing["status"]):
+                    if status != "Draft" and not self.post(f"{path}/{uid}/versions", {}):
+                        return None
+                    return self.patch(f"{path}/{uid}", body) and self.api.approve_item(
+                        uid, path
+                    )
+
+                self.change(
+                    f"make unit '{name}' a template parameter (new version)", repair
+                )
+                continue
             source = self.find_unit(source_name)
             if source is None:
                 print(f"  FAILED: no unit '{source_name}' to copy '{name}' from")
                 self.failures += 1
                 continue
-            wanted = self.unit_body(source, name)
-            existing = self.find_unit(name)
-            if existing is None:
-                body = {**wanted, "library_name": source["library_name"]}
-                self.change(
-                    f"create and approve unit '{name}' as a copy of '{source_name}'",
-                    lambda body=body: (res := self.post(path, body))
-                    and self.api.approve_item(res["uid"], path),
-                )
-                continue
-            current = self.unit_body(existing, name)
-            # Keep the unit's own definition and ordering; align the rest.
-            for field in ("comment", "order", "definition"):
-                wanted[field] = current[field]
-            differences = sorted(f for f in wanted if wanted[f] != current[f])
-            if not differences:
-                print(f"  ok: unit '{name}' matches '{source_name}'")
-                continue
-            uid = existing["uid"]
-            # A unit PATCH replaces every field, so the body is complete.
             body = {
-                **wanted,
-                "change_description": f"Align with '{source_name}': {', '.join(differences)}",
+                **self.unit_body(source, name),
+                "template_parameter": True,
+                "library_name": source["library_name"],
             }
-
-            def repair(uid=uid, body=body):
-                if existing["status"] != "Draft" and not self.post(
-                    f"{path}/{uid}/versions", {}
-                ):
-                    return None
-                # Activities are updated with PUT, not PATCH.
-                return self.api.simple_put(
-                    body, f"{path}/{uid}", path
-                ) and self.api.approve_item(uid, path)
-
             self.change(
-                f"align unit '{name}' with '{source_name}' (new version): {', '.join(differences)}",
-                repair,
+                f"create and approve unit '{name}' as a copy of '{source_name}'",
+                lambda body=body: (res := self.post(path, body))
+                and self.api.approve_item(res["uid"], path),
             )
 
     def ensure_category_terms(self):
